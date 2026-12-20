@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VOM Catalog Editor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101014;color:#f4f1e9;font:15px/1.5 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;gap:16px}h1{font-size:32px;letter-spacing:-1px}a{color:#edbd58}section,form{border:1px solid #36343c;border-radius:18px;background:#1b1b21;padding:20px;margin:16px 0}label{display:grid;gap:5px;color:#c6c1b7}input,select,textarea,button{font:inherit;color:inherit;border:1px solid #48464e;border-radius:9px;padding:10px;background:#25252d}button{cursor:pointer}button.primary{background:#d4a23a;color:#17120a;font-weight:700;border:0}button.delete{color:#ff9494}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.wide{grid-column:1/-1}.item{display:flex;gap:12px;align-items:center;border-bottom:1px solid #36343c;padding:12px 0}.item span{flex:1}.item img{width:48px;height:56px;object-fit:cover;border-radius:6px}#photo-preview{max-width:140px;max-height:160px}#message{color:#edbd58;min-height:24px}.note{color:#b7b0a3}@media(max-width:580px){main{padding:12px}.grid{grid-template-columns:1fr}.item{flex-wrap:wrap}}
+</style>
+</head>
+<body><main>
+<header><h1>Catalog editor</h1><a href="/">Storefront</a></header>
+<p class="note">Local development editor. This page has no admin sign-in and must not be published.</p>
+<p id="message" role="status"></p>
+<section><h2>Categories</h2><form id="category-form"><label>New category<input name="name" required maxlength="60"></label><button class="primary">Add category</button></form></section>
+<form id="product-form">
+<h2 id="form-title">Add product</h2>
+<div class="grid">
+<label class="wide">Product name<input name="n" required maxlength="120"></label>
+<label class="wide">Description<textarea name="desc" rows="4"></textarea></label>
+<label>Category<select name="cat" required></select></label>
+<label>Collection<input name="coll" value="Minimal Essentials"></label>
+<label>Selling price (₹)<input name="p" type="number" min="1" required></label>
+<label>MRP (₹)<input name="m" type="number" min="1" required></label>
+<label>Stock<input name="stock" type="number" min="0" step="1" value="0" required></label>
+<label>Offer quantity limit<input name="offerLimit" type="number" min="0" step="1" value="0"></label>
+<label>Offer end date<input name="offerUntil" type="date"></label>
+<label>Badge<select name="tag"><option value="">None</option><option>New</option><option>Best</option></select></label>
+<label class="wide">Product image<input name="photo" type="file" accept="image/png,image/jpeg,image/webp"><img id="photo-preview" hidden alt="Selected product image"></label>
+<div class="wide"><button class="primary">Save product</button> <button type="button" id="reset">Clear</button></div>
+</div>
+</form>
+<section><h2>Products</h2><div id="items"></div></section>
+<section><h2>Orders</h2><div id="orders"></div></section>
+</main>
+<script>
+const form=document.querySelector('#product-form'), message=document.querySelector('#message');
+let editing=null,photo='',items=[];
+async function api(path,method='GET',body){
+ const r=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+ const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;
+}
+function notice(t){message.textContent=t}
+async function categories(){
+ const cats=await api('/api/categories'),select=form.elements.cat,previous=select.value;
+ select.replaceChildren(...cats.map(c=>new Option(c,c)));if(cats.includes(previous))select.value=previous;
+}
+function reset(){editing=null;photo='';form.reset();document.querySelector('#form-title').textContent='Add product';document.querySelector('#photo-preview').hidden=true}
+async function list(){
+ items=await api('/api/editor/products');const box=document.querySelector('#items');box.replaceChildren();
+ items.forEach(p=>{
+  const row=document.createElement('div');row.className='item';
+  if(p.photo){const im=document.createElement('img');im.src=p.photo;im.alt='';row.append(im)}
+  const name=document.createElement('span');name.textContent=p.n+' · ₹'+p.p+' · '+p.cat+' · Stock '+p.stock;row.append(name);
+  const edit=document.createElement('button');edit.textContent='Edit';edit.onclick=()=>{
+   reset();editing=p.id;photo=p.photo||'';for(const k of ['n','desc','cat','coll','p','m','stock','offerLimit','offerUntil','tag'])if(p[k]!=null)form.elements[k].value=p[k];
+   document.querySelector('#form-title').textContent='Edit product';const im=document.querySelector('#photo-preview');if(photo){im.src=photo;im.hidden=false}form.scrollIntoView({behavior:'smooth'});
+  };
+  const del=document.createElement('button');del.className='delete';del.textContent='Remove';del.onclick=async()=>{
+   if(!confirm('Remove '+p.n+' from the catalog?'))return;
+   try{await api('/api/editor/products/'+p.id,'DELETE');await list();notice('Product removed')}catch(e){notice(e.message)}
+  };row.append(edit,del);box.append(row);
+ });
+}
+form.elements.photo.onchange=async()=>{
+ const file=form.elements.photo.files[0];if(!file)return;
+ if(file.size>2800000){notice('Choose an image smaller than 2.8 MB');form.elements.photo.value='';return}
+ const reader=new FileReader();reader.onload=()=>{photo=reader.result;const im=document.querySelector('#photo-preview');im.src=photo;im.hidden=false};reader.readAsDataURL(file);
+};
+form.onsubmit=async e=>{
+ e.preventDefault();const data=Object.fromEntries(new FormData(form));delete data.photo;data.photo=photo;
+ try{await api('/api/editor/products'+(editing?'/'+editing:''),editing?'PUT':'POST',data);reset();await list();notice('Product saved')}catch(e){notice(e.message)}
+};
+document.querySelector('#reset').onclick=reset;
+document.querySelector('#category-form').onsubmit=async e=>{
+ e.preventDefault();try{await api('/api/editor/categories','POST',Object.fromEntries(new FormData(e.target)));e.target.reset();await categories();notice('Category added')}catch(e){notice(e.message)}
+};
+Promise.all([categories(),list()]).catch(e=>notice(e.message));
+async function showOrders(){
+ const orders=await api('/api/editor/orders'),box=document.querySelector('#orders');
+ box.replaceChildren();if(!orders.length){box.textContent='No orders yet';return}
+ orders.forEach(o=>{
+  const row=document.createElement('div');row.className='item';
+  const title=document.createElement('span');title.textContent=o.id+' · ₹'+o.total+' · '+new Date(o.created).toLocaleString();
+  const select=document.createElement('select');
+  ['Placed','Packed','Shipped','Delivered'].forEach(s=>select.add(new Option(s,s)));
+  select.value=o.status;select.onchange=async()=>{try{await api('/api/editor/orders/'+encodeURIComponent(o.id),'PUT',{status:select.value});notice('Order updated')}catch(e){notice(e.message)}};
+  row.append(title,select);box.append(row);
+ });
+}
+showOrders().catch(e=>notice(e.message));
+const events=new EventSource('/api/events');
+events.addEventListener('catalog',()=>{Promise.all([categories(),list(),showOrders()]).catch(e=>notice(e.message))});
+</script>
+</body></html>
