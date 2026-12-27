@@ -1,94 +1,570 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VOM Catalog Editor</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VOM Admin — Firebase Catalog &amp; Orders</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101014;color:#f4f1e9;font:15px/1.5 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;gap:16px}h1{font-size:32px;letter-spacing:-1px}a{color:#edbd58}section,form{border:1px solid #36343c;border-radius:18px;background:#1b1b21;padding:20px;margin:16px 0}label{display:grid;gap:5px;color:#c6c1b7}input,select,textarea,button{font:inherit;color:inherit;border:1px solid #48464e;border-radius:9px;padding:10px;background:#25252d}button{cursor:pointer}button.primary{background:#d4a23a;color:#17120a;font-weight:700;border:0}button.delete{color:#ff9494}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.wide{grid-column:1/-1}.item{display:flex;gap:12px;align-items:center;border-bottom:1px solid #36343c;padding:12px 0}.item span{flex:1}.item img{width:48px;height:56px;object-fit:cover;border-radius:6px}#photo-preview{max-width:140px;max-height:160px}#message{color:#edbd58;min-height:24px}.note{color:#b7b0a3}@media(max-width:580px){main{padding:12px}.grid{grid-template-columns:1fr}.item{flex-wrap:wrap}}
+*{box-sizing:border-box}
+body{margin:0;background:#0e0e12;color:#f4f1e9;font:15px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:1160px;margin:auto;padding:24px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #2b2932}
+h1{font-size:28px;letter-spacing:-.5px;margin:0}
+h2{margin:0 0 12px;font-size:20px}
+a{color:#edbd58;text-decoration:none}
+a:hover{text-decoration:underline}
+section,form.panel,.card{border:1px solid #2f2d38;border-radius:16px;background:#17171d;padding:20px;margin:16px 0}
+label{display:grid;gap:5px;color:#c6c1b7;font-size:13px}
+input,select,textarea,button{font:inherit;color:inherit;border:1px solid #44424d;border-radius:9px;padding:10px 12px;background:#22222a}
+button{cursor:pointer;transition:.15s}
+button:hover:not(:disabled){border-color:#edbd58}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.primary{background:#d4a23a;color:#17120a;font-weight:700;border:0}
+button.delete{color:#ff9b9b;border-color:#5a2f32}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+.kpi{border:1px solid #2f2d38;border-radius:14px;background:#17171d;padding:16px}
+.kpi small{display:block;color:#a8a298;font-size:12px}
+.kpi b{font-size:24px;color:#edbd58}
+.wide{grid-column:1/-1}
+.row{display:flex;gap:12px;align-items:center;border-bottom:1px solid #2a2832;padding:12px 0;flex-wrap:wrap}
+.row:last-child{border-bottom:0}
+.row span.grow{flex:1;min-width:180px}
+.row img{width:46px;height:56px;object-fit:cover;border-radius:6px;background:#0a0a0d}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.tabs button.on{background:#d4a23a;color:#141008;border-color:#d4a23a;font-weight:700}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:#2a2832;color:#ddd}
+.badge.ok{background:#123320;color:#62e39a}
+.badge.warn{background:#3a2b10;color:#f3c460}
+.badge.err{background:#3d1719;color:#ff9396}
+#photo-preview{max-width:140px;max-height:160px;border-radius:8px;margin-top:6px}
+#message{color:#edbd58;min-height:22px;margin:10px 0 0;font-weight:500}
+.note{color:#a8a298;font-size:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:640px){main{padding:12px}.grid{grid-template-columns:1fr}}
 </style>
 </head>
-<body><main>
-<header><h1>Catalog editor</h1><a href="/">Storefront</a></header>
-<p class="note">Local development editor. This page has no admin sign-in and must not be published.</p>
-<p id="message" role="status"></p>
-<section><h2>Categories</h2><form id="category-form"><label>New category<input name="name" required maxlength="60"></label><button class="primary">Add category</button></form></section>
-<form id="product-form">
-<h2 id="form-title">Add product</h2>
-<div class="grid">
-<label class="wide">Product name<input name="n" required maxlength="120"></label>
-<label class="wide">Description<textarea name="desc" rows="4"></textarea></label>
-<label>Category<select name="cat" required></select></label>
-<label>Collection<input name="coll" value="Minimal Essentials"></label>
-<label>Selling price (₹)<input name="p" type="number" min="1" required></label>
-<label>MRP (₹)<input name="m" type="number" min="1" required></label>
-<label>Stock<input name="stock" type="number" min="0" step="1" value="0" required></label>
-<label>Offer quantity limit<input name="offerLimit" type="number" min="0" step="1" value="0"></label>
-<label>Offer end date<input name="offerUntil" type="date"></label>
-<label>Badge<select name="tag"><option value="">None</option><option>New</option><option>Best</option></select></label>
-<label class="wide">Product image<input name="photo" type="file" accept="image/png,image/jpeg,image/webp"><img id="photo-preview" hidden alt="Selected product image"></label>
-<div class="wide"><button class="primary">Save product</button> <button type="button" id="reset">Clear</button></div>
-</div>
-</form>
-<section><h2>Products</h2><div id="items"></div></section>
-<section><h2>Orders</h2><div id="orders"></div></section>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>VOM Admin Console</h1>
+      <p class="note" style="margin:4px 0 0">Real-time Firebase Firestore store management</p>
+    </div>
+    <div class="actions">
+      <a href="/">← Storefront</a>
+      <span id="auth-user" class="note"></span>
+      <button id="signout-btn" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <p id="message" role="status"></p>
+
+  <section id="gate-panel">
+    <h2>Admin Sign-In Required</h2>
+    <p class="note" id="gate-note">Sign in with your verified Google admin account to manage products, categories, orders, messages, and store settings in Firebase.</p>
+    <button class="primary" id="signin-btn">Sign in with Google</button>
+  </section>
+
+  <div id="admin-app" hidden>
+    <div class="kpis">
+      <div class="kpi"><small>Products</small><b id="kpi-products">0</b></div>
+      <div class="kpi"><small>Categories</small><b id="kpi-categories">0</b></div>
+      <div class="kpi"><small>Orders</small><b id="kpi-orders">0</b></div>
+      <div class="kpi"><small>Revenue</small><b id="kpi-revenue">₹0</b></div>
+      <div class="kpi"><small>Messages</small><b id="kpi-messages">0</b></div>
+    </div>
+
+    <section id="seed-banner" hidden>
+      <div class="row" style="padding:0;border:0">
+        <span class="grow">
+          <strong>Firebase catalog is empty</strong>
+          <div class="note">One-click sync uploads all 35 default VOM products, 8 categories, and store config into your Firestore database.</div>
+        </span>
+        <button class="primary" id="seed-btn">Seed Catalog to Firebase</button>
+      </div>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button class="on" data-tab="products">Products</button>
+      <button data-tab="orders">Orders</button>
+      <button data-tab="categories">Categories</button>
+      <button data-tab="messages">Messages</button>
+      <button data-tab="settings">Store Settings</button>
+      <button data-tab="audit">Audit Log</button>
+    </div>
+
+    <div id="tab-products">
+      <form id="product-form" class="panel">
+        <h2 id="form-title">Add product</h2>
+        <div class="grid">
+          <label class="wide">Product name<input name="n" required maxlength="120"></label>
+          <label class="wide">Description<textarea name="desc" rows="3" maxlength="2000"></textarea></label>
+          <label>Category<select name="cat" required></select></label>
+          <label>Collection<input name="coll" value="Minimal Essentials" maxlength="80"></label>
+          <label>Selling price (₹)<input name="p" type="number" min="1" required></label>
+          <label>MRP (₹)<input name="m" type="number" min="1" required></label>
+          <label>Stock<input name="stock" type="number" min="0" step="1" value="20" required></label>
+          <label>Offer quantity limit<input name="offerLimit" type="number" min="0" step="1" value="0"></label>
+          <label>Offer end date<input name="offerUntil" type="date"></label>
+          <label>Badge<select name="tag"><option value="">None</option><option value="New">New</option><option value="Best">Best</option></select></label>
+          <label class="wide">Product image (auto-compressed for Firestore)<input name="photo" type="file" accept="image/png,image/jpeg,image/webp"><img id="photo-preview" hidden alt="Selected product preview"></label>
+          <div class="wide actions">
+            <button class="primary" type="submit">Save product</button>
+            <button type="button" id="reset-btn">Clear</button>
+          </div>
+        </div>
+      </form>
+      <section>
+        <h2>Catalog Products</h2>
+        <div id="items"></div>
+      </section>
+    </div>
+
+    <section id="tab-orders" hidden>
+      <h2>Live Orders</h2>
+      <div id="orders"></div>
+    </section>
+
+    <section id="tab-categories" hidden>
+      <h2>Categories</h2>
+      <form id="category-form" class="actions" style="margin-bottom:14px">
+        <input name="name" placeholder="New category name" required maxlength="60" style="flex:1;min-width:200px">
+        <button class="primary" type="submit">Add category</button>
+      </form>
+      <div id="categories-list"></div>
+    </section>
+
+    <section id="tab-messages" hidden>
+      <h2>Contact Messages</h2>
+      <div id="messages-list"></div>
+    </section>
+
+    <section id="tab-settings" hidden>
+      <h2>Store Settings</h2>
+      <form id="config-form" class="grid">
+        <label>Coupon code<input name="couponCode" maxlength="20" required></label>
+        <label>Coupon discount (%)<input name="couponPercent" type="number" min="0" max="50" required></label>
+        <label>Free shipping minimum (₹)<input name="freeShippingMin" type="number" min="0" required></label>
+        <label>Shipping fee (₹)<input name="shippingFee" type="number" min="0" required></label>
+        <label>COD fee (₹)<input name="codFee" type="number" min="0" required></label>
+        <label>Low-stock threshold<input name="lowStockThreshold" type="number" min="1" max="100" required></label>
+        <div class="wide actions">
+          <button class="primary" type="submit">Save settings</button>
+          <button type="button" id="reseed-btn">Sync default catalog</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="tab-audit" hidden>
+      <h2>Admin Audit Log</h2>
+      <div id="audit-list"></div>
+    </section>
+  </div>
 </main>
-<script>
-const form=document.querySelector('#product-form'), message=document.querySelector('#message');
-let editing=null,photo='',items=[];
-async function api(path,method='GET',body){
- const r=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
- const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;
+
+<script type="module">
+import * as FB from '/firebase-store.js';
+
+const $ = (s) => document.querySelector(s);
+const message = $('#message');
+const form = $('#product-form');
+const R = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+
+let editingId = null;
+let photoData = '';
+let products = [];
+let categories = [];
+let orders = [];
+let messages = [];
+let auditLogs = [];
+let storeConfig = { ...FB.DEFAULT_CONFIG };
+let unsubs = [];
+
+function notice(text, isErr = false) {
+  message.textContent = text;
+  message.style.color = isErr ? '#ff9396' : '#edbd58';
 }
-function notice(t){message.textContent=t}
-async function categories(){
- const cats=await api('/api/categories'),select=form.elements.cat,previous=select.value;
- select.replaceChildren(...cats.map(c=>new Option(c,c)));if(cats.includes(previous))select.value=previous;
+
+function clearSubs() {
+  unsubs.forEach((fn) => fn && fn());
+  unsubs = [];
 }
-function reset(){editing=null;photo='';form.reset();document.querySelector('#form-title').textContent='Add product';document.querySelector('#photo-preview').hidden=true}
-async function list(){
- items=await api('/api/editor/products');const box=document.querySelector('#items');box.replaceChildren();
- items.forEach(p=>{
-  const row=document.createElement('div');row.className='item';
-  if(p.photo){const im=document.createElement('img');im.src=p.photo;im.alt='';row.append(im)}
-  const name=document.createElement('span');name.textContent=p.n+' · ₹'+p.p+' · '+p.cat+' · Stock '+p.stock;row.append(name);
-  const edit=document.createElement('button');edit.textContent='Edit';edit.onclick=()=>{
-   reset();editing=p.id;photo=p.photo||'';for(const k of ['n','desc','cat','coll','p','m','stock','offerLimit','offerUntil','tag'])if(p[k]!=null)form.elements[k].value=p[k];
-   document.querySelector('#form-title').textContent='Edit product';const im=document.querySelector('#photo-preview');if(photo){im.src=photo;im.hidden=false}form.scrollIntoView({behavior:'smooth'});
-  };
-  const del=document.createElement('button');del.className='delete';del.textContent='Remove';del.onclick=async()=>{
-   if(!confirm('Remove '+p.n+' from the catalog?'))return;
-   try{await api('/api/editor/products/'+p.id,'DELETE');await list();notice('Product removed')}catch(e){notice(e.message)}
-  };row.append(edit,del);box.append(row);
- });
+
+function switchTab(tab) {
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  ['products', 'orders', 'categories', 'messages', 'settings', 'audit'].forEach((t) => {
+    const el = $('#tab-' + t);
+    if (el) el.hidden = t !== tab;
+  });
 }
-form.elements.photo.onchange=async()=>{
- const file=form.elements.photo.files[0];if(!file)return;
- if(file.size>2800000){notice('Choose an image smaller than 2.8 MB');form.elements.photo.value='';return}
- const reader=new FileReader();reader.onload=()=>{photo=reader.result;const im=document.querySelector('#photo-preview');im.src=photo;im.hidden=false};reader.readAsDataURL(file);
+
+document.querySelectorAll('.tabs button').forEach((b) => {
+  b.addEventListener('click', () => switchTab(b.dataset.tab));
+});
+
+function renderKPIs() {
+  const live = products.filter((p) => !p.del);
+  $('#kpi-products').textContent = live.length;
+  $('#kpi-categories').textContent = categories.length;
+  $('#kpi-orders').textContent = orders.length;
+  const rev = orders.filter((o) => o.status !== 'Cancelled').reduce((s, o) => s + Number(o.total || 0), 0);
+  $('#kpi-revenue').textContent = R(rev);
+  $('#kpi-messages').textContent = messages.length;
+  $('#seed-banner').hidden = live.length > 0;
+}
+
+function renderCategorySelect() {
+  const select = form.elements.cat;
+  const prev = select.value;
+  const names = categories.length
+    ? categories.map((c) => c.name)
+    : ['Oversized Tees', 'Hoodies', 'Regular Tees', 'Polo Tees', 'Sweatshirts', 'Bottoms', 'Caps', 'Accessories'];
+  select.replaceChildren(...names.map((n) => new Option(n, n)));
+  if (names.includes(prev)) select.value = prev;
+}
+
+function renderCategories() {
+  renderCategorySelect();
+  const box = $('#categories-list');
+  box.replaceChildren();
+  if (!categories.length) {
+    box.textContent = 'No categories in Firebase yet.';
+    return;
+  }
+  categories.forEach((c) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const label = document.createElement('span');
+    label.className = 'grow';
+    label.textContent = c.name;
+    const btn = document.createElement('button');
+    btn.className = 'delete';
+    btn.textContent = 'Remove';
+    btn.onclick = async () => {
+      try {
+        await FB.deleteCategoryDoc(c.id, c.name);
+        notice('Category removed.');
+      } catch (e) {
+        notice(FB.parseFriendlyError(e), true);
+      }
+    };
+    row.append(label, btn);
+    box.append(row);
+  });
+}
+
+function resetProductForm() {
+  editingId = null;
+  photoData = '';
+  form.reset();
+  $('#form-title').textContent = 'Add product';
+  $('#photo-preview').hidden = true;
+}
+
+function renderProducts() {
+  const box = $('#items');
+  box.replaceChildren();
+  const live = products.filter((p) => !p.del);
+  if (!live.length) {
+    box.textContent = 'No products in Firebase yet. Click "Seed Catalog to Firebase" above or add a product.';
+    return;
+  }
+  live.forEach((p) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    if (p.photo) {
+      const im = document.createElement('img');
+      im.src = p.photo;
+      im.alt = '';
+      row.append(im);
+    }
+    const info = document.createElement('span');
+    info.className = 'grow';
+    const strong = document.createElement('strong');
+    strong.textContent = p.n;
+    const meta = document.createElement('div');
+    meta.className = 'note';
+    meta.textContent = `#${p.id} · ${R(p.p)} (MRP ${R(p.m)}) · ${p.cat} · ${p.coll}`;
+    info.append(strong, meta);
+
+    const stockBadge = document.createElement('span');
+    stockBadge.className = 'badge ' + (p.stock <= 0 ? 'err' : p.stock <= storeConfig.lowStockThreshold ? 'warn' : 'ok');
+    stockBadge.textContent = `Stock ${p.stock}`;
+
+    const editBtn = document.createElement('button');
+    editBtn.textContent = 'Edit';
+    editBtn.onclick = () => {
+      resetProductForm();
+      editingId = p.id;
+      photoData = p.photo || '';
+      ['n', 'desc', 'cat', 'coll', 'p', 'm', 'stock', 'offerLimit', 'offerUntil', 'tag'].forEach((k) => {
+        if (p[k] != null && form.elements[k]) form.elements[k].value = p[k];
+      });
+      $('#form-title').textContent = `Edit product #${p.id}`;
+      if (photoData) {
+        $('#photo-preview').src = photoData;
+        $('#photo-preview').hidden = false;
+      }
+      form.scrollIntoView({ behavior: 'smooth' });
+    };
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'delete';
+    delBtn.textContent = 'Remove';
+    delBtn.onclick = async () => {
+      try {
+        await FB.removeProductDoc(p.id, p.n);
+        notice('Product removed from catalog.');
+      } catch (e) {
+        notice(FB.parseFriendlyError(e), true);
+      }
+    };
+
+    row.append(info, stockBadge, editBtn, delBtn);
+    box.append(row);
+  });
+}
+
+function formatTs(ts) {
+  if (!ts) return 'Just now';
+  if (typeof ts.toDate === 'function') return ts.toDate().toLocaleString('en-IN');
+  return new Date(ts).toLocaleString('en-IN');
+}
+
+function renderOrders() {
+  const box = $('#orders');
+  box.replaceChildren();
+  if (!orders.length) {
+    box.textContent = 'No orders yet.';
+    return;
+  }
+  orders.forEach((o) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const info = document.createElement('span');
+    info.className = 'grow';
+    const title = document.createElement('strong');
+    title.textContent = `${o.id} · ${R(o.total)}`;
+    const sub = document.createElement('div');
+    sub.className = 'note';
+    sub.textContent = `${o.customerName} (${o.customerEmail}) · ${String(o.paymentMethod || '').toUpperCase()} · ${formatTs(o.createdAt)}`;
+    const addr = document.createElement('div');
+    addr.className = 'note';
+    addr.textContent = o.address || '';
+    info.append(title, sub, addr);
+
+    const sel = document.createElement('select');
+    ['Placed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'].forEach((s) => sel.add(new Option(s, s)));
+    sel.value = o.status;
+    sel.onchange = async () => {
+      try {
+        await FB.updateOrderStatus(o.id, sel.value);
+        notice(`Order ${o.id} updated to ${sel.value}.`);
+      } catch (e) {
+        notice(FB.parseFriendlyError(e), true);
+      }
+    };
+    row.append(info, sel);
+    box.append(row);
+  });
+}
+
+function renderMessages() {
+  const box = $('#messages-list');
+  box.replaceChildren();
+  if (!messages.length) {
+    box.textContent = 'No customer messages yet.';
+    return;
+  }
+  messages.forEach((m) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const info = document.createElement('span');
+    info.className = 'grow';
+    const title = document.createElement('strong');
+    title.textContent = `${m.name} (${m.email})`;
+    const body = document.createElement('div');
+    body.textContent = m.message;
+    const sub = document.createElement('div');
+    sub.className = 'note';
+    sub.textContent = formatTs(m.createdAt);
+    info.append(title, body, sub);
+
+    const badge = document.createElement('span');
+    badge.className = 'badge ' + (m.status === 'new' ? 'warn' : 'ok');
+    badge.textContent = m.status;
+    row.append(info, badge);
+
+    if (m.status === 'new') {
+      const btn = document.createElement('button');
+      btn.textContent = 'Mark read';
+      btn.onclick = async () => {
+        try {
+          await FB.markMessageRead(m.id);
+          notice('Message marked read.');
+        } catch (e) {
+          notice(FB.parseFriendlyError(e), true);
+        }
+      };
+      row.append(btn);
+    }
+    box.append(row);
+  });
+}
+
+function renderConfig() {
+  const cf = $('#config-form');
+  ['couponCode', 'couponPercent', 'freeShippingMin', 'shippingFee', 'codFee', 'lowStockThreshold'].forEach((k) => {
+    if (cf.elements[k]) cf.elements[k].value = storeConfig[k] ?? FB.DEFAULT_CONFIG[k];
+  });
+}
+
+function renderAudit() {
+  const box = $('#audit-list');
+  box.replaceChildren();
+  if (!auditLogs.length) {
+    box.textContent = 'No admin activity logged yet.';
+    return;
+  }
+  auditLogs.forEach((a) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const info = document.createElement('span');
+    info.className = 'grow';
+    const title = document.createElement('strong');
+    title.textContent = a.action;
+    const sub = document.createElement('div');
+    sub.className = 'note';
+    sub.textContent = `${a.details || ''} · ${a.actorEmail || ''} · ${formatTs(a.createdAt)}`;
+    info.append(title, sub);
+    row.append(info);
+    box.append(row);
+  });
+}
+
+async function runSeed(btn) {
+  btn.disabled = true;
+  notice('Seeding catalog to Firebase Firestore...');
+  try {
+    const [prodRes, catRes] = await Promise.all([fetch('/catalog.json'), fetch('/categories.json')]);
+    const [catProds, catNames] = await Promise.all([prodRes.json(), catRes.json()]);
+    const result = await FB.seedInitialCatalog(catProds, catNames);
+    notice(`Seeded ${result.products} products and ${result.categories} categories into Firebase.`);
+  } catch (e) {
+    notice(FB.parseFriendlyError(e), true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+$('#seed-btn').onclick = () => runSeed($('#seed-btn'));
+$('#reseed-btn').onclick = () => runSeed($('#reseed-btn'));
+$('#reset-btn').onclick = resetProductForm;
+
+form.elements.photo.onchange = async () => {
+  const file = form.elements.photo.files[0];
+  if (!file) return;
+  try {
+    photoData = await FB.compressImageFile(file);
+    $('#photo-preview').src = photoData;
+    $('#photo-preview').hidden = false;
+    notice('Image compressed and ready to save.');
+  } catch (e) {
+    photoData = '';
+    form.elements.photo.value = '';
+    notice(e.message, true);
+  }
 };
-form.onsubmit=async e=>{
- e.preventDefault();const data=Object.fromEntries(new FormData(form));delete data.photo;data.photo=photo;
- try{await api('/api/editor/products'+(editing?'/'+editing:''),editing?'PUT':'POST',data);reset();await list();notice('Product saved')}catch(e){notice(e.message)}
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  delete data.photo;
+  data.photo = photoData;
+  try {
+    await FB.saveProductDoc(data, editingId);
+    resetProductForm();
+    notice('Product saved to Firebase.');
+  } catch (err) {
+    notice(FB.parseFriendlyError(err), true);
+  }
 };
-document.querySelector('#reset').onclick=reset;
-document.querySelector('#category-form').onsubmit=async e=>{
- e.preventDefault();try{await api('/api/editor/categories','POST',Object.fromEntries(new FormData(e.target)));e.target.reset();await categories();notice('Category added')}catch(e){notice(e.message)}
+
+$('#category-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const name = new FormData(e.target).get('name');
+  try {
+    await FB.saveCategoryDoc(name, categories.length);
+    e.target.reset();
+    notice('Category saved to Firebase.');
+  } catch (err) {
+    notice(FB.parseFriendlyError(err), true);
+  }
 };
-Promise.all([categories(),list()]).catch(e=>notice(e.message));
-async function showOrders(){
- const orders=await api('/api/editor/orders'),box=document.querySelector('#orders');
- box.replaceChildren();if(!orders.length){box.textContent='No orders yet';return}
- orders.forEach(o=>{
-  const row=document.createElement('div');row.className='item';
-  const title=document.createElement('span');title.textContent=o.id+' · ₹'+o.total+' · '+new Date(o.created).toLocaleString();
-  const select=document.createElement('select');
-  ['Placed','Packed','Shipped','Delivered'].forEach(s=>select.add(new Option(s,s)));
-  select.value=o.status;select.onchange=async()=>{try{await api('/api/editor/orders/'+encodeURIComponent(o.id),'PUT',{status:select.value});notice('Order updated')}catch(e){notice(e.message)}};
-  row.append(title,select);box.append(row);
- });
+
+$('#config-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target));
+  try {
+    await FB.saveStoreConfig({ ...data, seeded: products.some((p) => !p.del) });
+    notice('Store settings saved to Firebase.');
+  } catch (err) {
+    notice(FB.parseFriendlyError(err), true);
+  }
+};
+
+$('#signin-btn').onclick = async () => {
+  try {
+    await FB.signInWithGoogle();
+  } catch (err) {
+    notice(FB.parseFriendlyError(err), true);
+  }
+};
+
+$('#signout-btn').onclick = async () => {
+  clearSubs();
+  await FB.logOut();
+};
+
+function startAdminSubscriptions(uid) {
+  clearSubs();
+  unsubs.push(
+    FB.subscribeCategories((rows) => { categories = rows; renderCategories(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
+    FB.subscribeProducts((rows) => { products = rows; renderProducts(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
+    FB.subscribeConfig((cfg) => { storeConfig = cfg; renderConfig(); renderProducts(); }, (e) => notice(FB.parseFriendlyError(e), true)),
+    FB.subscribeOrders(uid, true, (rows) => { orders = rows; renderOrders(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
+    FB.subscribeMessages((rows) => { messages = rows; renderMessages(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
+    FB.subscribeAudit((rows) => { auditLogs = rows; renderAudit(); }, (e) => notice(FB.parseFriendlyError(e), true))
+  );
 }
-showOrders().catch(e=>notice(e.message));
-const events=new EventSource('/api/events');
-events.addEventListener('catalog',()=>{Promise.all([categories(),list(),showOrders()]).catch(e=>notice(e.message))});
+
+FB.onAuth(async (user) => {
+  clearSubs();
+  if (!user) {
+    $('#auth-user').textContent = '';
+    $('#signout-btn').hidden = true;
+    $('#gate-panel').hidden = false;
+    $('#admin-app').hidden = true;
+    $('#gate-note').textContent = 'Sign in with your verified Google admin account to manage products, categories, orders, messages, and store settings in Firebase.';
+    $('#signin-btn').hidden = false;
+    return;
+  }
+  $('#auth-user').textContent = user.email || '';
+  $('#signout-btn').hidden = false;
+  const admin = await FB.checkIsAdmin(user);
+  if (!admin) {
+    $('#gate-panel').hidden = false;
+    $('#admin-app').hidden = true;
+    $('#signin-btn').hidden = true;
+    $('#gate-note').textContent = `Signed in as ${user.email}, which does not have admin access. Sign out and sign in with ${FB.BOOTSTRAP_ADMIN_EMAIL}.`;
+    return;
+  }
+  $('#gate-panel').hidden = true;
+  $('#admin-app').hidden = false;
+  notice('Connected live to Firebase Firestore.');
+  startAdminSubscriptions(user.uid);
+});
 </script>
-</body></html>
+</body>
+</html>

@@ -1,6 +1,11 @@
-import {mkdir, readFile, writeFile} from 'node:fs/promises';
-await mkdir('dist', {recursive:true});
-let html=await readFile('public/index.html','utf8');
-html=html.replace('<a href="/editor">Local catalog editor</a>','');
-html=html.replace("const events=new EventSource('/api/events');","const events=new EventSource('/api/events');");
-await writeFile('dist/index.html',html);
+import { mkdir, copyFile } from 'node:fs/promises';
+await mkdir('dist', { recursive: true });
+await Promise.all([
+  copyFile('public/index.html', 'dist/index.html'),
+  copyFile('public/editor.html', 'dist/editor.html'),
+  copyFile('public/firebase-store.js', 'dist/firebase-store.js'),
+  copyFile('public/storefront-firebase.js', 'dist/storefront-firebase.js'),
+  copyFile('firebase-applet-config.json', 'dist/firebase-applet-config.json'),
+  copyFile('catalog.json', 'dist/catalog.json'),
+  copyFile('categories.json', 'dist/categories.json')
+]);

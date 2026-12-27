@@ -86,7 +86,7 @@ ul.ft{padding-left:18px;color:var(--mute);margin:16px 0;display:grid;gap:4px}
 @media(max-width:800px){.pd{grid-template-columns:1fr}.pd .big{position:static}}
 .two{display:grid;grid-template-columns:1.6fr 1fr;gap:28px;align-items:start}.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
 .ci{display:grid;grid-template-columns:84px 1fr auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.ci .t{background:#0b0b0c;border-radius:10px;padding:6px}
-.row{display:flex;justify-content:space-between;padding:6px 0}.row.tot{font-size:20px;font-weight:600;border-top:1px solid var(--line);margin-top:8px;padding-top:14px}
+.row{display:flex;justify-content:space-between;padding:6px 0}.row[hidden]{display:none}.row.tot{font-size:20px;font-weight:600;border-top:1px solid var(--line);margin-top:8px;padding-top:14px}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fg .w{grid-column:1/-1}label{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
 .pay{display:grid;gap:8px;margin:14px 0}.pay label{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;border:1px solid var(--line);border-radius:8px;padding:12px;cursor:pointer;margin:0}
 @media(max-width:860px){.two{grid-template-columns:1fr}.fg{grid-template-columns:1fr}}
@@ -571,7 +571,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id=='cn'){const v=t.
 else if(t.id=='ex'){let v=t.value.replace(/\D/g,'').slice(0,4);if(v.length>2||(v.length==2&&e.inputType!='deleteContentBackward'))v=v.slice(0,2)+'/'+v.slice(2);t.value=v}else if(t.id=='cv')t.value=t.value.replace(/\D/g,'').slice(0,4);else if(t.classList&&t.classList.contains('ob'))otpIn(t)});
 document.addEventListener('keydown',e=>{const t=e.target;if(t.classList&&t.classList.contains('ob')&&e.key=='Backspace'&&!t.value){const bs=$$('.ob'),i=bs.indexOf(t);bs[i-1]&&bs[i-1].focus()}});
 document.addEventListener('paste',e=>{const t=e.target;if(t.classList&&t.classList.contains('ob')){const d=(e.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,6);if(d){e.preventDefault();$$('.ob').forEach((b,i)=>b.value=d[i]||'');if(d.length==6)verifyOtp()}}});
-document.addEventListener('change',e=>{if(e.target.name=='py'){$$('.pn').forEach(p=>p.hidden=p.dataset.m!=e.target.value);$('#per').textContent=''}});
+document.addEventListener('change',e=>{if(e.target.name=='py'){$$('.pn').forEach(p=>p.hidden=p.dataset.m!=e.target.value);const pe=$('#per');if(pe)pe.textContent=''}});
 
 const N0=D.length,DFS={5:4,12:0,20:7,31:2};D.forEach(p=>p.stock=DFS[p.id]??((p.id*7)%40+12));
 const live=()=>D.filter(p=>!p.del),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fd=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),DAY=864e5;
@@ -744,6 +744,15 @@ document.documentElement.style.setProperty('--vl',`url(${VL})`);document.documen
 if(navigator.userAgentData&&navigator.userAgentData.brands.some(b=>/Chromium/.test(b.brand)))document.documentElement.classList.add('cr');
 let pmP=0;document.addEventListener('pointermove',e=>{if(e.pointerType=='touch'||pmP)return;pmP=1;requestAnimationFrame(()=>{pmP=0;const t=e.target.closest&&e.target.closest('.box,.hd,.cat,.sb');if(!t)return;const r=t.getBoundingClientRect();t.style.setProperty('--mx',(e.clientX-r.left)+'px');t.style.setProperty('--my',(e.clientY-r.top)+'px')})});
 addEventListener('scroll',()=>document.documentElement.classList.toggle('sc',scrollY>30),{passive:true});
+window.VOM_BRIDGE={
+  get cart(){return cart},set cart(v){cart=v},
+  get wish(){return wish},set wish(v){wish=v},
+  get coupon(){return coupon},set coupon(v){coupon=v},
+  get sel(){return sel},set sel(v){sel=v},
+  D,CATS,IM,R,art,card,badge,route,toast,cartPg
+};
+function loginLanding(){return window._vomLoginLanding?window._vomLoginLanding():'<section class="wrap pg"><div class="box login-panel"><p class="mt">Loading account…</p></div></section>'}
+function reviewOrder(){return window._vomReviewOrder?window._vomReviewOrder():cartPg()}
 addEventListener('hashchange',route);route();
 </script><script>
 (()=>{
@@ -768,77 +777,5 @@ addEventListener('hashchange',route);route();
 .login-panel form{display:grid;gap:12px}.login-panel .btn{justify-content:center}.login-note{color:var(--mute);font-size:13px}
 @media(max-width:520px){#live-results{top:calc(100% + 58px);right:8px;width:calc(100% - 16px)}}
 </style>
-<script>
-function loginLanding(mode='customer'){
- return `<section class="wrap pg"><div class="box login-panel">
- <p class="mt">VAULT OF MEN</p><h1 class="d" style="font-size:44px;margin:10px 0 20px">Sign in</h1>
- <div class="tabs"><button class="chip ${mode==='customer'?'on':''}" data-login-mode="customer">Customer</button><button class="chip ${mode==='admin'?'on':''}" data-login-mode="admin">Admin</button></div>
- <form id="login-preview"><label>Email<input class="in" type="email" placeholder="you@example.com" required></label>
- <label>Password<input class="in" type="password" autocomplete="current-password" required></label>
- <button class="btn" type="submit"><span>Continue</span></button><p class="login-note" id="login-note">Sign-in is not connected in this build.</p><a href="/editor">Local catalog editor</a></form>
- </div></section>`;
-}
-function reviewOrder(){
- if(!cart.length)return cartPg();
- const t=tot();
- return `<section class="wrap pg" style="padding-block:40px"><h1 class="d" style="font-size:44px">Review order</h1><div class="box">
- ${cart.map(i=>{const p=D[i.id-1];return p?`<div class="row"><span>${esc(p.n)} · ${esc(i.size)} × ${i.qty}</span><b>${R(p.p*i.qty)}</b></div>`:''}).join('')}
- <div class="row tot"><span>Estimated total</span><b>${R(t.t)}</b></div>
- <p class="login-note">Local order preview. No payment is collected.</p><button class="btn" id="place-local-order"><span>Place local order</span></button> <a class="btn o" href="#cart"><span>Back to cart</span></a><p id="order-message" role="status"></p></div></section>`;
-}
-document.addEventListener('click',async e=>{
- if(!e.target.closest('#place-local-order'))return;
- const b=document.querySelector('#place-local-order'),msg=document.querySelector('#order-message');
- b.disabled=true;
- try{
-  const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:cart,code:coupon?'VOM10':''})});
-  const order=await r.json();if(!r.ok)throw Error(order.error||'Order could not be placed');
-  cart=[];coupon=0;badge();msg.textContent='Local order saved: '+order.id;
- }catch(err){msg.textContent=err.message;b.disabled=false}
-});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-login-mode]');if(b)document.querySelector('#app').innerHTML=loginLanding(b.dataset.loginMode)});
-document.addEventListener('submit',e=>{if(e.target.id==='login-preview'){e.preventDefault();document.querySelector('#login-note').textContent='Sign-in is not connected in this build.';e.target.reset()}});
-(()=>{
- const hd=document.querySelector('.hd'),q=document.querySelector('#q'),panel=document.createElement('div');
- panel.id='live-results';panel.setAttribute('aria-label','Search results');hd.appendChild(panel);
- let timer,serial=0;
- function close(){panel.classList.remove('open')}
- q.addEventListener('input',()=>{
-  clearTimeout(timer);const term=q.value.trim(),id=++serial;if(!term){close();return}
-  timer=setTimeout(async()=>{try{
-   const r=await fetch('/api/products?q='+encodeURIComponent(term));if(!r.ok)throw Error();
-   const items=await r.json();if(id!==serial)return;
-   panel.replaceChildren();
-   if(!items.length)panel.textContent='No matching products';
-   items.slice(0,8).forEach(p=>{const a=document.createElement('a');a.href='#product-'+p.id;
-    if(p.img.length&&IM[p.img[0]]){const img=document.createElement('img');img.src=IM[p.img[0]];img.alt='';a.append(img)}
-    const t=document.createElement('span');t.textContent=p.n;const sub=document.createElement('small');sub.textContent=p.coll+' · '+R(p.p);t.append(sub);a.append(t);a.onclick=()=>{close();document.querySelector('#search-toggle').click()};panel.append(a)
-   });panel.classList.add('open');
-  }catch{close()}},180)
- });
- q.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter')close();if(e.key==='ArrowDown'&&panel.classList.contains('open')){e.preventDefault();panel.querySelector('a')?.focus()}});
- document.addEventListener('pointerdown',e=>{if(!panel.contains(e.target)&&!q.closest('.srch').contains(e.target))close()});
-
- async function refresh(){try{
-  const [r,c]=await Promise.all([fetch('/api/products'),fetch('/api/categories')]);
-  if(!r.ok||!c.ok)return;
-  const rows=await r.json(),cats=await c.json();let changed=false;
-  if(Array.isArray(cats)&&JSON.stringify(CATS)!==JSON.stringify(cats)){CATS.splice(0,CATS.length,...cats);changed=true}
-  const ids=new Set(rows.map(p=>p.id));
-  D.forEach(p=>{if(!ids.has(p.id)&&!p.del){p.del=true;changed=true}});
-  rows.forEach(p=>{
-   if(p.photo){const key='local_photo_'+p.id;IM[key]=p.photo;p.img=[key]}
-   const old=D[p.id-1];
-   if(!old){D.push(p);changed=true}
-   else if(JSON.stringify(old)!==JSON.stringify({...old,...p})){Object.assign(old,p,{del:false});changed=true}
-  });
-  if(changed&&!document.querySelector('form:focus-within'))route();
- }catch{}}
- refresh();setInterval(refresh,30000);
- if(window.EventSource){
-  const events=new EventSource('/api/events');
-  events.addEventListener('catalog',refresh);
- }
-})();
-</script>
+<script type="module" src="/storefront-firebase.js"></script>
 </body></html>
