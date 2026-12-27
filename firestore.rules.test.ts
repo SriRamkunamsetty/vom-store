@@ -17,8 +17,10 @@ test('all Dirty Dozen defenses are enforced in firestore.rules', () => {
   // 3. Strict hasAll/hasOnly key checks prevent shadow fields
   assert.match(rules, /data\.keys\(\)\.hasAll\(/);
   assert.match(rules, /data\.keys\(\)\.hasOnly\(/);
+  // 1b. Admin role strictly requires verified email
+  assert.match(rules, /function isAdmin\(\)\s*\{\s*return isVerifiedUser\(\)/);
   // 4 & 5. PII & order list isolation
-  assert.match(rules, /allow list: if isVerifiedUser\(\) && \(resource\.data\.userId == request\.auth\.uid \|\| isAdmin\(\)\);/);
+  assert.match(rules, /allow list: if isSignedIn\(\) && \(resource\.data\.userId == request\.auth\.uid \|\| isAdmin\(\)\);/);
   assert.match(rules, /match \/addresses\/\{addressId\}/);
   // 6, 7, 8. Order identity, cancel-only update & terminal state lock
   assert.match(rules, /incoming\(\)\.userId == request\.auth\.uid/);

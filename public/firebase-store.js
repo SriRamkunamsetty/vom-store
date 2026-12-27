@@ -1,11 +1,16 @@
-import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
-  signOut
-} from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+  signOut,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  updateProfile,
+  sendPasswordResetEmail,
+  sendEmailVerification
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   getFirestore,
   collection,
@@ -23,7 +28,7 @@ import {
   orderBy,
   writeBatch,
   serverTimestamp
-} from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
 export const BOOTSTRAP_ADMIN_EMAIL = 'mohansriramkunamsetty@gmail.com';
 
@@ -51,6 +56,7 @@ let dbInstance = null;
 let authInstance = null;
 let googleProvider = null;
 let initPromise = null;
+let activeSignInPromise = null;
 let firebaseConfig = null;
 
 function sanitizeId(raw, fallback = 'id') {
@@ -118,8 +124,16 @@ export function parseFriendlyError(error) {
     }
   } catch {}
   if (/popup-closed-by-user/i.test(raw)) return 'Sign-in popup was closed before completing.';
+  if (/cancelled-popup-request/i.test(raw)) return 'A sign-in popup is already open. Please finish or close it and try again.';
   if (/popup-blocked/i.test(raw)) return 'Sign-in popup was blocked by your browser. Please allow popups and try again.';
-  if (/permission/i.test(raw)) return 'Permission denied. Please sign in with an authorized Google account.';
+  if (/pending promise was never set/i.test(raw)) return 'Sign-in timed out while waiting for the popup. Please try again.';
+  if (/email-already-in-use/i.test(raw)) return 'An account with this email already exists. Please sign in instead.';
+  if (/invalid-credential|wrong-password|user-not-found/i.test(raw)) return 'Incorrect email or password. Please check your details and try again.';
+  if (/weak-password/i.test(raw)) return 'Password must be at least 6 characters long.';
+  if (/invalid-email/i.test(raw)) return 'Please enter a valid email address.';
+  if (/too-many-requests/i.test(raw)) return 'Too many attempts. Please wait a moment and try again.';
+  if (/operation-not-allowed/i.test(raw)) return 'Email/Password sign-in is not enabled yet in Firebase Console (Authentication → Sign-in method → Email/Password). Use Google Sign-In or enable it first.';
+  if (/permission/i.test(raw)) return 'Permission denied. Please sign in with an authorized account.';
   if (/offline/i.test(raw)) return 'Unable to reach Firebase Firestore. Please check your connection.';
   return raw;
 }
@@ -159,13 +173,91 @@ export function getCurrentUser() {
   return authInstance?.currentUser ?? null;
 }
 
-export async function signInWithGoogle() {
+export function signInWithGoogle() {
+  if (activeSignInPromise) return activeSignInPromise;
+
+  const runPopup = () => {
+    let popupPromise;
+    try {
+      popupPromise = signInWithPopup(authInstance, googleProvider);
+    } catch (err) {
+      return Promise.reject(err);
+    }
+    return popupPromise
+      .then(async (cred) => {
+        if (cred.user?.emailVerified) {
+          await ensureUserProfile(cred.user);
+        }
+        return cred.user;
+      })
+      .catch(async (err) => {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (/popup-closed-by-user|pending promise was never set/i.test(msg) && authInstance?.currentUser) {
+          const settledUser = authInstance.currentUser;
+          if (settledUser.emailVerified) {
+            await ensureUserProfile(settledUser);
+          }
+          return settledUser;
+        }
+        throw err;
+      });
+  };
+
+  // Call signInWithPopup synchronously within the click gesture when Firebase is already initialized.
+  const promise = (authInstance && googleProvider)
+    ? runPopup()
+    : initFirebase().then(runPopup);
+
+  activeSignInPromise = promise.finally(() => {
+    activeSignInPromise = null;
+  });
+  return activeSignInPromise;
+}
+
+export async function registerWithEmail({ name, email, password, phone = '' }) {
   await initFirebase();
-  const cred = await signInWithPopup(authInstance, googleProvider);
-  if (cred.user?.emailVerified) {
-    await ensureUserProfile(cred.user);
+  const cleanName = clampStr(name, 120);
+  const cleanEmail = clampStr(email, 160).toLowerCase();
+  const cleanPhone = clampStr(phone, 20);
+  if (!cleanName) throw new Error('Please enter your full name.');
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error('Please enter a valid email address.');
   }
+  if (!password || String(password).length < 6) {
+    throw new Error('Password must be at least 6 characters long.');
+  }
+  const cred = await createUserWithEmailAndPassword(authInstance, cleanEmail, password);
+  await updateProfile(cred.user, { displayName: cleanName }).catch(() => {});
+  sendEmailVerification(cred.user).catch(() => {});
+  await ensureUserProfile(cred.user, { name: cleanName, phone: cleanPhone });
   return cred.user;
+}
+
+export async function signInWithEmail({ email, password }) {
+  await initFirebase();
+  const cleanEmail = clampStr(email, 160).toLowerCase();
+  if (!cleanEmail || !password) {
+    throw new Error('Please enter both your email and password.');
+  }
+  const cred = await signInWithEmailAndPassword(authInstance, cleanEmail, password);
+  await ensureUserProfile(cred.user).catch(() => {});
+  return cred.user;
+}
+
+export async function sendResetPasswordEmail(email) {
+  await initFirebase();
+  const cleanEmail = clampStr(email, 160).toLowerCase();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error('Enter your email address first so we can send a reset link.');
+  }
+  await sendPasswordResetEmail(authInstance, cleanEmail);
+}
+
+export async function resendVerificationEmail() {
+  await initFirebase();
+  const user = authInstance.currentUser;
+  if (!user) throw new Error('Please sign in first.');
+  await sendEmailVerification(user);
 }
 
 export async function logOut() {
@@ -190,7 +282,6 @@ export async function checkIsAdmin(user) {
   if (!user || !user.emailVerified) return false;
   if (String(user.email || '').toLowerCase() === BOOTSTRAP_ADMIN_EMAIL) return true;
   await initFirebase();
-  const path = `admins/${user.uid}`;
   try {
     const snap = await getDoc(doc(dbInstance, 'admins', sanitizeId(user.uid)));
     return snap.exists();
@@ -199,8 +290,8 @@ export async function checkIsAdmin(user) {
   }
 }
 
-export async function ensureUserProfile(user) {
-  if (!user || !user.emailVerified) return null;
+export async function ensureUserProfile(user, extras = {}) {
+  if (!user) return null;
   await initFirebase();
   const uid = sanitizeId(user.uid);
   const path = `users/${uid}`;
@@ -210,9 +301,9 @@ export async function ensureUserProfile(user) {
     if (!snap.exists()) {
       const payload = {
         uid,
-        name: clampStr(user.displayName || user.email?.split('@')[0] || 'Customer', 120),
+        name: clampStr(extras.name || user.displayName || user.email?.split('@')[0] || 'Customer', 120),
         email: clampStr(user.email || '', 160),
-        phone: clampStr(user.phoneNumber || '', 20),
+        phone: clampStr(extras.phone || user.phoneNumber || '', 20),
         photoURL: clampStr(user.photoURL || '', 500),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
@@ -517,6 +608,76 @@ export function subscribeUsers(onData, onError) {
   return () => unsub();
 }
 
+export function subscribeAdmins(onData, onError) {
+  let unsub = () => {};
+  initFirebase()
+    .then(() => {
+      const q = query(collection(dbInstance, 'admins'), limit(100));
+      unsub = onSnapshot(
+        q,
+        (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+        (error) => {
+          if (onError) onError(error);
+          else handleFirestoreError(error, OperationType.LIST, 'admins');
+        }
+      );
+    })
+    .catch((err) => onError?.(err));
+  return () => unsub();
+}
+
+export async function getUserAddressesOnce(uid) {
+  await initFirebase();
+  const safeUid = sanitizeId(uid);
+  try {
+    const snap = await getDocs(query(collection(dbInstance, 'users', safeUid, 'addresses'), limit(25)));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, `users/${safeUid}/addresses`);
+  }
+}
+
+export async function getUserPrefsOnce(uid) {
+  await initFirebase();
+  const safeUid = sanitizeId(uid);
+  try {
+    const snap = await getDoc(doc(dbInstance, 'users', safeUid, 'preferences', 'settings'));
+    return snap.exists() ? snap.data() : null;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `users/${safeUid}/preferences/settings`);
+  }
+}
+
+export async function grantAdminRole(uid, email) {
+  await initFirebase();
+  const safeUid = sanitizeId(uid);
+  const cleanEmail = clampStr(email, 160);
+  try {
+    await setDoc(doc(dbInstance, 'admins', safeUid), {
+      uid: safeUid,
+      email: cleanEmail,
+      grantedAt: serverTimestamp()
+    });
+    await logAudit('Admin granted', `${cleanEmail} (${safeUid})`);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `admins/${safeUid}`);
+  }
+}
+
+export async function revokeAdminRole(uid, email = '') {
+  await initFirebase();
+  const safeUid = sanitizeId(uid);
+  if (String(email || '').toLowerCase() === BOOTSTRAP_ADMIN_EMAIL) {
+    throw new Error('The primary store admin cannot be removed.');
+  }
+  try {
+    await deleteDoc(doc(dbInstance, 'admins', safeUid));
+    await logAudit('Admin removed', `${email || safeUid}`);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `admins/${safeUid}`);
+  }
+}
+
 // ---------- Cart & Wishlist Sync ----------
 
 export async function saveCartItem(uid, productId, size, qty) {
@@ -746,8 +907,8 @@ export async function placeOrderAtomic({
   config = DEFAULT_CONFIG
 }) {
   await initFirebase();
-  if (!user || !user.emailVerified) {
-    throw new Error('Please sign in with a verified Google account to place your order.');
+  if (!user) {
+    throw new Error('Please sign in to place your order.');
   }
   if (!Array.isArray(items) || !items.length) {
     throw new Error('Your cart is empty.');
@@ -878,6 +1039,17 @@ export async function markMessageRead(id) {
     await updateDoc(doc(dbInstance, 'messages', safeId), { status: 'read' });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `messages/${safeId}`);
+  }
+}
+
+export async function deleteMessageDoc(id) {
+  await initFirebase();
+  const safeId = sanitizeId(id);
+  try {
+    await deleteDoc(doc(dbInstance, 'messages', safeId));
+    await logAudit('Message deleted', safeId);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `messages/${safeId}`);
   }
 }
 
@@ -1067,6 +1239,28 @@ export async function removeProductDoc(productId, name = '') {
   }
 }
 
+export async function restockProduct(productId, addQty, name = '') {
+  await initFirebase();
+  const id = String(Math.floor(Number(productId)));
+  const delta = Math.floor(Number(addQty));
+  if (!Number.isInteger(delta) || delta === 0) throw new Error('Enter a valid stock change.');
+  const ref = doc(dbInstance, 'products', id);
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) throw new Error('Product not found in Firebase.');
+    const cur = Number(snap.data().stock || 0);
+    const next = Math.max(0, Math.min(100000, cur + delta));
+    await updateDoc(ref, {
+      stock: next,
+      updatedAt: serverTimestamp()
+    });
+    await logAudit('Product restocked', `${name || '#' + id}: ${cur} -> ${next}`);
+    return next;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `products/${id}`);
+  }
+}
+
 export async function saveStoreConfig(cfg) {
   await initFirebase();
   const payload = {
@@ -1145,6 +1339,10 @@ window.VOM_FB = {
   getFirebaseConfig,
   getCurrentUser,
   signInWithGoogle,
+  registerWithEmail,
+  signInWithEmail,
+  sendResetPasswordEmail,
+  resendVerificationEmail,
   logOut,
   onAuth,
   checkIsAdmin,
@@ -1162,6 +1360,11 @@ window.VOM_FB = {
   subscribeMessages,
   subscribeAudit,
   subscribeUsers,
+  subscribeAdmins,
+  getUserAddressesOnce,
+  getUserPrefsOnce,
+  grantAdminRole,
+  revokeAdminRole,
   saveCartItem,
   removeCartItem,
   setWishlistItem,
@@ -1175,11 +1378,13 @@ window.VOM_FB = {
   updateOrderStatus,
   submitContactMessage,
   markMessageRead,
+  deleteMessageDoc,
   seedInitialCatalog,
   saveCategoryDoc,
   deleteCategoryDoc,
   saveProductDoc,
   removeProductDoc,
+  restockProduct,
   saveStoreConfig,
   logAudit,
   compressImageFile,

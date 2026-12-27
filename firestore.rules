@@ -24,7 +24,7 @@ service cloud.firestore {
     }
 
     function isOwner(userId) {
-      return isVerifiedUser() && request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
     function isAdmin() {
@@ -224,7 +224,7 @@ service cloud.firestore {
       allow get: if isValidId(productId);
       allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) &&
         incoming().createdAt == request.time && incoming().updatedAt == request.time;
-      allow update: if isVerifiedUser() && isValidId(productId) && isValidProduct(incoming()) &&
+      allow update: if isSignedIn() && isValidId(productId) && isValidProduct(incoming()) &&
         incoming().id == existing().id &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
@@ -256,7 +256,7 @@ service cloud.firestore {
 
     // ---------- Admin Roles ----------
     match /admins/{uid} {
-      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow get: if isValidId(uid) && ((isVerifiedUser() && request.auth.uid == uid) || isAdmin());
       allow list: if isAdmin();
       allow create: if isAdmin() && isValidId(uid) && isValidAdminMarker(incoming(), uid) &&
         incoming().grantedAt == request.time;
@@ -270,7 +270,7 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming(), userId) &&
         incoming().createdAt == request.time && incoming().updatedAt == request.time;
-      allow update: if isVerifiedUser() && isValidId(userId) && isValidUserProfile(incoming(), userId) &&
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming(), userId) &&
         (isOwner(userId) || isAdmin()) &&
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
@@ -323,14 +323,14 @@ service cloud.firestore {
 
     // ---------- Orders ----------
     match /orders/{orderId} {
-      allow list: if isVerifiedUser() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow get: if isValidId(orderId) && isVerifiedUser() && (existing().userId == request.auth.uid || isAdmin());
-      allow create: if isVerifiedUser() && isValidId(orderId) && isValidOrder(incoming(), orderId) &&
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow get: if isValidId(orderId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming(), orderId) &&
         incoming().userId == request.auth.uid &&
         incoming().status == 'Placed' &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
-      allow update: if isValidId(orderId) && isVerifiedUser() && isValidOrder(incoming(), orderId) &&
+      allow update: if isValidId(orderId) && isSignedIn() && isValidOrder(incoming(), orderId) &&
         incoming().id == existing().id &&
         incoming().userId == existing().userId &&
         incoming().createdAt == existing().createdAt &&

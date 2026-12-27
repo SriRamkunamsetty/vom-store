@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VOM Admin — Firebase Catalog &amp; Orders</title>
+<title>VOM Admin — Firebase Console</title>
 <style>
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:#0e0e12;color:#f4f1e9;font:15px/1.5 system-ui,-apple-system,sans-serif}
-main{max-width:1160px;margin:auto;padding:24px}
+main{max-width:1200px;margin:auto;padding:24px}
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #2b2932}
 h1{font-size:28px;letter-spacing:-.5px;margin:0}
 h2{margin:0 0 12px;font-size:20px}
+h3{margin:0 0 8px;font-size:15px;color:#edbd58}
 a{color:#edbd58;text-decoration:none}
 a:hover{text-decoration:underline}
 section,form.panel,.card{border:1px solid #2f2d38;border-radius:16px;background:#17171d;padding:20px;margin:16px 0}
@@ -21,6 +23,7 @@ button:hover:not(:disabled){border-color:#edbd58}
 button:disabled{opacity:.55;cursor:not-allowed}
 button.primary{background:#d4a23a;color:#17120a;font-weight:700;border:0}
 button.delete{color:#ff9b9b;border-color:#5a2f32}
+button.sm{padding:6px 10px;font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
 .kpi{border:1px solid #2f2d38;border-radius:14px;background:#17171d;padding:16px}
@@ -29,18 +32,27 @@ button.delete{color:#ff9b9b;border-color:#5a2f32}
 .wide{grid-column:1/-1}
 .row{display:flex;gap:12px;align-items:center;border-bottom:1px solid #2a2832;padding:12px 0;flex-wrap:wrap}
 .row:last-child{border-bottom:0}
-.row span.grow{flex:1;min-width:180px}
+.row span.grow{flex:1;min-width:190px}
 .row img{width:46px;height:56px;object-fit:cover;border-radius:6px;background:#0a0a0d}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
-.tabs button.on{background:#d4a23a;color:#141008;border-color:#d4a23a;font-weight:700}
-.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:#2a2832;color:#ddd}
+.tabs button.on,.chips button.on{background:#d4a23a;color:#141008;border-color:#d4a23a;font-weight:700}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+.chips button{padding:6px 12px;border-radius:99px;font-size:13px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar input{flex:1;min-width:220px}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:#2a2832;color:#ddd}
 .badge.ok{background:#123320;color:#62e39a}
 .badge.warn{background:#3a2b10;color:#f3c460}
 .badge.err{background:#3d1719;color:#ff9396}
+.badge.adm{background:#2d1f47;color:#cdb4ff}
+.subbox{width:100%;background:#111116;border:1px solid #2b2934;border-radius:10px;padding:14px;margin-top:8px}
+.items-mini{font-size:13px;color:#c9c4ba;margin:4px 0}
 #photo-preview{max-width:140px;max-height:160px;border-radius:8px;margin-top:6px}
 #message{color:#edbd58;min-height:22px;margin:10px 0 0;font-weight:500}
 .note{color:#a8a298;font-size:13px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.gate-card{max-width:460px;margin:28px auto}
+.divider{text-align:center;color:#7e7970;font-size:12px;margin:14px 0}
 @media(max-width:640px){main{padding:12px}.grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -49,30 +61,44 @@ button.delete{color:#ff9b9b;border-color:#5a2f32}
   <header>
     <div>
       <h1>VOM Admin Console</h1>
-      <p class="note" style="margin:4px 0 0">Real-time Firebase Firestore store management</p>
+      <p class="note" style="margin:4px 0 0">Real-time Firebase Firestore store &amp; customer management</p>
     </div>
     <div class="actions">
       <a href="/">← Storefront</a>
       <span id="auth-user" class="note"></span>
+      <span id="auth-role" class="badge adm" hidden>Admin</span>
       <button id="signout-btn" hidden>Sign out</button>
     </div>
   </header>
 
   <p id="message" role="status"></p>
 
-  <section id="gate-panel">
+  <section id="gate-panel" class="gate-card">
     <h2>Admin Sign-In Required</h2>
-    <p class="note" id="gate-note">Sign in with your verified Google admin account to manage products, categories, orders, messages, and store settings in Firebase.</p>
-    <button class="primary" id="signin-btn">Sign in with Google</button>
+    <p class="note" id="gate-note">Sign in with your verified admin account to view all customers, orders, products, messages, and store settings.</p>
+    <div id="gate-forms">
+      <form id="admin-email-form" style="display:grid;gap:12px;margin-top:14px">
+        <label>Admin email<input name="email" type="email" required maxlength="160" autocomplete="email" placeholder="admin@example.com"></label>
+        <label>Password<input name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="Your password"></label>
+        <button class="primary" type="submit" id="admin-email-btn">Sign in as Admin</button>
+      </form>
+      <div class="divider">or</div>
+      <button id="signin-btn" type="button" style="width:100%">Continue with Google (Admin)</button>
+    </div>
+    <div id="gate-denied-actions" class="actions" style="margin-top:14px" hidden>
+      <a href="/#account" style="padding:10px 14px;border:1px solid #44424d;border-radius:9px">Go to Customer Account</a>
+    </div>
   </section>
 
   <div id="admin-app" hidden>
     <div class="kpis">
-      <div class="kpi"><small>Products</small><b id="kpi-products">0</b></div>
-      <div class="kpi"><small>Categories</small><b id="kpi-categories">0</b></div>
-      <div class="kpi"><small>Orders</small><b id="kpi-orders">0</b></div>
+      <div class="kpi"><small>Customers</small><b id="kpi-users">0</b></div>
+      <div class="kpi"><small>Total orders</small><b id="kpi-orders">0</b></div>
+      <div class="kpi"><small>Pending orders</small><b id="kpi-pending">0</b></div>
       <div class="kpi"><small>Revenue</small><b id="kpi-revenue">₹0</b></div>
-      <div class="kpi"><small>Messages</small><b id="kpi-messages">0</b></div>
+      <div class="kpi"><small>Products</small><b id="kpi-products">0</b></div>
+      <div class="kpi"><small>Low stock</small><b id="kpi-low">0</b></div>
+      <div class="kpi"><small>Unread msgs</small><b id="kpi-messages">0</b></div>
     </div>
 
     <section id="seed-banner" hidden>
@@ -86,15 +112,57 @@ button.delete{color:#ff9b9b;border-color:#5a2f32}
     </section>
 
     <div class="tabs" role="tablist">
-      <button class="on" data-tab="products">Products</button>
+      <button class="on" data-tab="overview">Overview</button>
+      <button data-tab="users">Customers</button>
       <button data-tab="orders">Orders</button>
+      <button data-tab="products">Products</button>
       <button data-tab="categories">Categories</button>
       <button data-tab="messages">Messages</button>
       <button data-tab="settings">Store Settings</button>
       <button data-tab="audit">Audit Log</button>
     </div>
 
-    <div id="tab-products">
+    <div id="tab-overview">
+      <div class="grid">
+        <section style="margin:0">
+          <h3>Low Stock Alerts</h3>
+          <div id="ov-low-stock"></div>
+        </section>
+        <section style="margin:0">
+          <h3>Recent Orders</h3>
+          <div id="ov-recent-orders"></div>
+        </section>
+        <section style="margin:0">
+          <h3>New Customers</h3>
+          <div id="ov-recent-users"></div>
+        </section>
+        <section style="margin:0">
+          <h3>Unread Messages</h3>
+          <div id="ov-unread-msgs"></div>
+        </section>
+      </div>
+    </div>
+
+    <section id="tab-users" hidden>
+      <div class="toolbar">
+        <h2 style="margin:0;margin-right:auto">All Customers &amp; Orders</h2>
+        <input id="users-search" placeholder="Search name, email, phone, or UID…">
+        <button type="button" id="export-users-btn">Export CSV</button>
+      </div>
+      <div id="users-list"></div>
+    </section>
+
+    <section id="tab-orders" hidden>
+      <div class="toolbar">
+        <h2 style="margin:0;margin-right:auto">Live Orders</h2>
+        <input id="orders-search" placeholder="Search order ID, customer, email, phone…">
+        <button type="button" id="export-orders-btn">Export CSV</button>
+      </div>
+      <div class="chips" id="orders-filter"></div>
+      <div id="orders"></div>
+    </section>
+
+    <div id="tab-products" hidden>
       <form id="product-form" class="panel">
         <h2 id="form-title">Add product</h2>
         <div class="grid">
@@ -116,15 +184,14 @@ button.delete{color:#ff9b9b;border-color:#5a2f32}
         </div>
       </form>
       <section>
-        <h2>Catalog Products</h2>
+        <div class="toolbar">
+          <h2 style="margin:0;margin-right:auto">Catalog Products</h2>
+          <input id="products-search" placeholder="Search product name or category…">
+        </div>
+        <div class="chips" id="products-filter"></div>
         <div id="items"></div>
       </section>
     </div>
-
-    <section id="tab-orders" hidden>
-      <h2>Live Orders</h2>
-      <div id="orders"></div>
-    </section>
 
     <section id="tab-categories" hidden>
       <h2>Categories</h2>
@@ -137,6 +204,7 @@ button.delete{color:#ff9b9b;border-color:#5a2f32}
 
     <section id="tab-messages" hidden>
       <h2>Contact Messages</h2>
+      <div class="chips" id="messages-filter"></div>
       <div id="messages-list"></div>
     </section>
 
@@ -176,10 +244,21 @@ let photoData = '';
 let products = [];
 let categories = [];
 let orders = [];
+let users = [];
+let admins = [];
 let messages = [];
 let auditLogs = [];
 let storeConfig = { ...FB.DEFAULT_CONFIG };
 let unsubs = [];
+
+let userSearch = '';
+let expandedUid = null;
+let expandedDetails = null;
+let orderSearch = '';
+let orderFilter = 'All';
+let productSearch = '';
+let productFilter = 'All';
+let messageFilter = 'All';
 
 function notice(text, isErr = false) {
   message.textContent = text;
@@ -191,9 +270,42 @@ function clearSubs() {
   unsubs = [];
 }
 
+function formatTs(ts) {
+  if (!ts) return 'Just now';
+  if (typeof ts.toDate === 'function') return ts.toDate().toLocaleString('en-IN');
+  return new Date(ts).toLocaleString('en-IN');
+}
+
+function tsMillis(ts) {
+  if (!ts) return 0;
+  return typeof ts.toMillis === 'function' ? ts.toMillis() : Number(ts) || 0;
+}
+
+function isUserAdmin(uid, email) {
+  if (String(email || '').toLowerCase() === FB.BOOTSTRAP_ADMIN_EMAIL) return true;
+  return admins.some((a) => a.id === uid || a.uid === uid);
+}
+
+function csvCell(v) {
+  const s = String(v ?? '').replace(/"/g, '""');
+  return `"${s}"`;
+}
+
+function downloadCsv(filename, headers, rows) {
+  const csv = [headers.map(csvCell).join(','), ...rows.map((r) => r.map(csvCell).join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
 function switchTab(tab) {
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
-  ['products', 'orders', 'categories', 'messages', 'settings', 'audit'].forEach((t) => {
+  ['overview', 'users', 'orders', 'products', 'categories', 'messages', 'settings', 'audit'].forEach((t) => {
     const el = $('#tab-' + t);
     if (el) el.hidden = t !== tab;
   });
@@ -203,15 +315,302 @@ document.querySelectorAll('.tabs button').forEach((b) => {
   b.addEventListener('click', () => switchTab(b.dataset.tab));
 });
 
+function renderChips(container, options, active, onSelect) {
+  container.replaceChildren(...options.map((opt) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = opt;
+    if (opt === active) b.className = 'on';
+    b.onclick = () => onSelect(opt);
+    return b;
+  }));
+}
+
 function renderKPIs() {
   const live = products.filter((p) => !p.del);
-  $('#kpi-products').textContent = live.length;
-  $('#kpi-categories').textContent = categories.length;
-  $('#kpi-orders').textContent = orders.length;
+  const low = live.filter((p) => Number(p.stock) <= storeConfig.lowStockThreshold);
+  const pending = orders.filter((o) => ['Placed', 'Packed'].includes(o.status)).length;
   const rev = orders.filter((o) => o.status !== 'Cancelled').reduce((s, o) => s + Number(o.total || 0), 0);
+  const unread = messages.filter((m) => m.status === 'new').length;
+  $('#kpi-users').textContent = users.length;
+  $('#kpi-orders').textContent = orders.length;
+  $('#kpi-pending').textContent = pending;
   $('#kpi-revenue').textContent = R(rev);
-  $('#kpi-messages').textContent = messages.length;
+  $('#kpi-products').textContent = live.length;
+  $('#kpi-low').textContent = low.length;
+  $('#kpi-messages').textContent = unread;
   $('#seed-banner').hidden = live.length > 0;
+  renderOverview();
+}
+
+function renderOverview() {
+  const live = products.filter((p) => !p.del);
+  const low = live.filter((p) => Number(p.stock) <= storeConfig.lowStockThreshold).sort((a, b) => a.stock - b.stock);
+
+  const lowBox = $('#ov-low-stock');
+  lowBox.replaceChildren();
+  if (!low.length) {
+    lowBox.textContent = 'All products are above the low-stock threshold.';
+  } else {
+    low.slice(0, 6).forEach((p) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const info = document.createElement('span');
+      info.className = 'grow';
+      info.textContent = `${p.n} (${p.cat})`;
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + (p.stock <= 0 ? 'err' : 'warn');
+      badge.textContent = p.stock <= 0 ? 'Out of stock' : `${p.stock} left`;
+      const btn = document.createElement('button');
+      btn.className = 'sm';
+      btn.textContent = '+10';
+      btn.onclick = async () => {
+        try {
+          await FB.restockProduct(p.id, 10, p.n);
+          notice(`Added 10 units to ${p.n}.`);
+        } catch (e) {
+          notice(FB.parseFriendlyError(e), true);
+        }
+      };
+      row.append(info, badge, btn);
+      lowBox.append(row);
+    });
+  }
+
+  const ordBox = $('#ov-recent-orders');
+  ordBox.replaceChildren();
+  if (!orders.length) {
+    ordBox.textContent = 'No orders yet.';
+  } else {
+    orders.slice(0, 6).forEach((o) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const info = document.createElement('span');
+      info.className = 'grow';
+      const b = document.createElement('strong');
+      b.textContent = `${o.id} · ${R(o.total)}`;
+      const sub = document.createElement('div');
+      sub.className = 'note';
+      sub.textContent = `${o.customerName || 'Customer'} · ${formatTs(o.createdAt)}`;
+      info.append(b, sub);
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + (o.status === 'Delivered' ? 'ok' : o.status === 'Cancelled' ? 'err' : 'warn');
+      badge.textContent = o.status;
+      row.append(info, badge);
+      ordBox.append(row);
+    });
+  }
+
+  const usrBox = $('#ov-recent-users');
+  usrBox.replaceChildren();
+  const sortedUsers = [...users].sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+  if (!sortedUsers.length) {
+    usrBox.textContent = 'No registered users yet.';
+  } else {
+    sortedUsers.slice(0, 6).forEach((u) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const info = document.createElement('span');
+      info.className = 'grow';
+      const b = document.createElement('strong');
+      b.textContent = u.name || 'Customer';
+      const sub = document.createElement('div');
+      sub.className = 'note';
+      sub.textContent = u.email || '';
+      info.append(b, sub);
+      const badge = document.createElement('span');
+      const adm = isUserAdmin(u.uid || u.id, u.email);
+      badge.className = 'badge ' + (adm ? 'adm' : '');
+      badge.textContent = adm ? 'Admin' : 'Customer';
+      row.append(info, badge);
+      usrBox.append(row);
+    });
+  }
+
+  const msgBox = $('#ov-unread-msgs');
+  msgBox.replaceChildren();
+  const unread = messages.filter((m) => m.status === 'new');
+  if (!unread.length) {
+    msgBox.textContent = 'No unread messages.';
+  } else {
+    unread.slice(0, 6).forEach((m) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const info = document.createElement('span');
+      info.className = 'grow';
+      const b = document.createElement('strong');
+      b.textContent = m.name;
+      const sub = document.createElement('div');
+      sub.className = 'note';
+      sub.textContent = String(m.message || '').slice(0, 90);
+      info.append(b, sub);
+      row.append(info);
+      msgBox.append(row);
+    });
+  }
+}
+
+function renderUsers() {
+  const box = $('#users-list');
+  box.replaceChildren();
+  const term = userSearch.trim().toLowerCase();
+  const filtered = users
+    .filter((u) => !term || [u.name, u.email, u.phone, u.uid, u.id].join(' ').toLowerCase().includes(term))
+    .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+
+  if (!filtered.length) {
+    box.textContent = 'No customers match your search.';
+    return;
+  }
+
+  filtered.forEach((u) => {
+    const uid = u.uid || u.id;
+    const uOrders = orders.filter((o) => o.userId === uid);
+    const spend = uOrders.filter((o) => o.status !== 'Cancelled').reduce((s, o) => s + Number(o.total || 0), 0);
+    const isAdm = isUserAdmin(uid, u.email);
+    const isPrimary = String(u.email || '').toLowerCase() === FB.BOOTSTRAP_ADMIN_EMAIL;
+
+    const row = document.createElement('div');
+    row.className = 'row';
+
+    const info = document.createElement('span');
+    info.className = 'grow';
+    const strong = document.createElement('strong');
+    strong.textContent = (u.name || 'Customer') + ' ';
+    const roleBadge = document.createElement('span');
+    roleBadge.className = 'badge ' + (isAdm ? 'adm' : '');
+    roleBadge.textContent = isAdm ? 'Admin' : 'Customer';
+    const meta = document.createElement('div');
+    meta.className = 'note';
+    meta.textContent = `${u.email || ''}${u.phone ? ' · ' + u.phone : ''} · Joined ${formatTs(u.createdAt)}`;
+    info.append(strong, roleBadge, meta);
+
+    const stats = document.createElement('div');
+    stats.style.textAlign = 'right';
+    const spendEl = document.createElement('strong');
+    spendEl.textContent = R(spend);
+    const cntEl = document.createElement('div');
+    cntEl.className = 'note';
+    cntEl.textContent = `${uOrders.length} order${uOrders.length === 1 ? '' : 's'}`;
+    stats.append(spendEl, cntEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+
+    const detBtn = document.createElement('button');
+    detBtn.className = 'sm';
+    detBtn.textContent = expandedUid === uid ? 'Hide details' : 'Orders & addresses';
+    detBtn.onclick = async () => {
+      if (expandedUid === uid) {
+        expandedUid = null;
+        expandedDetails = null;
+        renderUsers();
+        return;
+      }
+      expandedUid = uid;
+      expandedDetails = { loading: true, addrs: [], prefs: null };
+      renderUsers();
+      try {
+        const [addrs, prefs] = await Promise.all([
+          FB.getUserAddressesOnce(uid).catch(() => []),
+          FB.getUserPrefsOnce(uid).catch(() => null)
+        ]);
+        if (expandedUid === uid) {
+          expandedDetails = { loading: false, addrs, prefs };
+          renderUsers();
+        }
+      } catch (e) {
+        if (expandedUid === uid) {
+          expandedDetails = { loading: false, addrs: [], prefs: null };
+          renderUsers();
+        }
+      }
+    };
+    actions.append(detBtn);
+
+    if (!isPrimary) {
+      const roleBtn = document.createElement('button');
+      roleBtn.className = isAdm ? 'sm delete' : 'sm';
+      roleBtn.textContent = isAdm ? 'Remove Admin' : 'Make Admin';
+      roleBtn.onclick = async () => {
+        try {
+          if (isAdm) {
+            await FB.revokeAdminRole(uid, u.email);
+            notice(`Removed admin access from ${u.email}.`);
+          } else {
+            await FB.grantAdminRole(uid, u.email);
+            notice(`Granted admin access to ${u.email}.`);
+          }
+        } catch (e) {
+          notice(FB.parseFriendlyError(e), true);
+        }
+      };
+      actions.append(roleBtn);
+    }
+
+    row.append(info, stats, actions);
+
+    if (expandedUid === uid && expandedDetails) {
+      const sub = document.createElement('div');
+      sub.className = 'subbox';
+
+      const pTitle = document.createElement('h3');
+      pTitle.textContent = 'Subscription & Saved Addresses';
+      sub.append(pTitle);
+
+      if (expandedDetails.loading) {
+        const ld = document.createElement('div');
+        ld.className = 'note';
+        ld.textContent = 'Loading customer details…';
+        sub.append(ld);
+      } else {
+        const prefLine = document.createElement('div');
+        prefLine.className = 'items-mini';
+        prefLine.textContent = expandedDetails.prefs
+          ? `Plan: ${expandedDetails.prefs.plan === 'plus' ? 'VOM Plus' : 'Free'} · Email alerts: ${expandedDetails.prefs.email ? 'On' : 'Off'} · SMS: ${expandedDetails.prefs.sms ? 'On' : 'Off'} · WhatsApp: ${expandedDetails.prefs.wa ? 'On' : 'Off'}`
+          : 'Plan: Free (default preferences)';
+        sub.append(prefLine);
+
+        if (!expandedDetails.addrs.length) {
+          const noa = document.createElement('div');
+          noa.className = 'note';
+          noa.textContent = 'No saved addresses.';
+          sub.append(noa);
+        } else {
+          expandedDetails.addrs.forEach((a) => {
+            const al = document.createElement('div');
+            al.className = 'items-mini';
+            al.textContent = `${a.label}${a.isDefault ? ' (Default)' : ''}: ${a.name}, ${a.line}, ${a.city} ${a.pin} · ${a.phone}`;
+            sub.append(al);
+          });
+        }
+      }
+
+      const oTitle = document.createElement('h3');
+      oTitle.style.marginTop = '12px';
+      oTitle.textContent = `Customer Orders (${uOrders.length})`;
+      sub.append(oTitle);
+
+      if (!uOrders.length) {
+        const noo = document.createElement('div');
+        noo.className = 'note';
+        noo.textContent = 'No orders placed by this customer yet.';
+        sub.append(noo);
+      } else {
+        uOrders.forEach((o) => {
+          const line = document.createElement('div');
+          line.className = 'items-mini';
+          const summary = (o.items || []).map((i) => `${i.n || '#' + i.id} (${i.size}) ×${i.qty}`).join(', ');
+          line.textContent = `${o.id} · ${o.status} · ${R(o.total)} · ${formatTs(o.createdAt)} — ${summary}`;
+          sub.append(line);
+        });
+      }
+
+      row.append(sub);
+    }
+
+    box.append(row);
+  });
 }
 
 function renderCategorySelect() {
@@ -233,13 +632,18 @@ function renderCategories() {
     return;
   }
   categories.forEach((c) => {
+    const count = products.filter((p) => !p.del && p.cat === c.name).length;
     const row = document.createElement('div');
     row.className = 'row';
     const label = document.createElement('span');
     label.className = 'grow';
-    label.textContent = c.name;
+    label.textContent = `${c.name} `;
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = `${count} products`;
+    label.append(badge);
     const btn = document.createElement('button');
-    btn.className = 'delete';
+    btn.className = 'delete sm';
     btn.textContent = 'Remove';
     btn.onclick = async () => {
       try {
@@ -263,13 +667,29 @@ function resetProductForm() {
 }
 
 function renderProducts() {
+  renderChips($('#products-filter'), ['All', 'Low stock', 'Out of stock'], productFilter, (opt) => {
+    productFilter = opt;
+    renderProducts();
+  });
+
   const box = $('#items');
   box.replaceChildren();
-  const live = products.filter((p) => !p.del);
+  const term = productSearch.trim().toLowerCase();
+  const live = products.filter((p) => {
+    if (p.del) return false;
+    if (productFilter === 'Low stock' && !(Number(p.stock) > 0 && Number(p.stock) <= storeConfig.lowStockThreshold)) return false;
+    if (productFilter === 'Out of stock' && Number(p.stock) > 0) return false;
+    if (!term) return true;
+    return [p.n, p.cat, p.coll, '#' + p.id].join(' ').toLowerCase().includes(term);
+  });
+
   if (!live.length) {
-    box.textContent = 'No products in Firebase yet. Click "Seed Catalog to Firebase" above or add a product.';
+    box.textContent = products.some((p) => !p.del)
+      ? 'No products match the current filter.'
+      : 'No products in Firebase yet. Click "Seed Catalog to Firebase" above or add a product.';
     return;
   }
+
   live.forEach((p) => {
     const row = document.createElement('div');
     row.className = 'row';
@@ -292,7 +712,34 @@ function renderProducts() {
     stockBadge.className = 'badge ' + (p.stock <= 0 ? 'err' : p.stock <= storeConfig.lowStockThreshold ? 'warn' : 'ok');
     stockBadge.textContent = `Stock ${p.stock}`;
 
+    const plus5 = document.createElement('button');
+    plus5.className = 'sm';
+    plus5.textContent = '+5';
+    plus5.title = 'Add 5 stock';
+    plus5.onclick = async () => {
+      try {
+        await FB.restockProduct(p.id, 5, p.n);
+        notice(`Restocked ${p.n} (+5).`);
+      } catch (e) {
+        notice(FB.parseFriendlyError(e), true);
+      }
+    };
+
+    const plus10 = document.createElement('button');
+    plus10.className = 'sm';
+    plus10.textContent = '+10';
+    plus10.title = 'Add 10 stock';
+    plus10.onclick = async () => {
+      try {
+        await FB.restockProduct(p.id, 10, p.n);
+        notice(`Restocked ${p.n} (+10).`);
+      } catch (e) {
+        notice(FB.parseFriendlyError(e), true);
+      }
+    };
+
     const editBtn = document.createElement('button');
+    editBtn.className = 'sm';
     editBtn.textContent = 'Edit';
     editBtn.onclick = () => {
       resetProductForm();
@@ -310,7 +757,7 @@ function renderProducts() {
     };
 
     const delBtn = document.createElement('button');
-    delBtn.className = 'delete';
+    delBtn.className = 'delete sm';
     delBtn.textContent = 'Remove';
     delBtn.onclick = async () => {
       try {
@@ -321,25 +768,32 @@ function renderProducts() {
       }
     };
 
-    row.append(info, stockBadge, editBtn, delBtn);
+    row.append(info, stockBadge, plus5, plus10, editBtn, delBtn);
     box.append(row);
   });
 }
 
-function formatTs(ts) {
-  if (!ts) return 'Just now';
-  if (typeof ts.toDate === 'function') return ts.toDate().toLocaleString('en-IN');
-  return new Date(ts).toLocaleString('en-IN');
-}
-
 function renderOrders() {
+  renderChips($('#orders-filter'), ['All', 'Placed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'], orderFilter, (opt) => {
+    orderFilter = opt;
+    renderOrders();
+  });
+
   const box = $('#orders');
   box.replaceChildren();
-  if (!orders.length) {
-    box.textContent = 'No orders yet.';
+  const term = orderSearch.trim().toLowerCase();
+  const filtered = orders.filter((o) => {
+    if (orderFilter !== 'All' && o.status !== orderFilter) return false;
+    if (!term) return true;
+    return [o.id, o.customerName, o.customerEmail, o.customerPhone, o.address].join(' ').toLowerCase().includes(term);
+  });
+
+  if (!filtered.length) {
+    box.textContent = orders.length ? 'No orders match the current filter.' : 'No orders yet.';
     return;
   }
-  orders.forEach((o) => {
+
+  filtered.forEach((o) => {
     const row = document.createElement('div');
     row.className = 'row';
     const info = document.createElement('span');
@@ -348,11 +802,14 @@ function renderOrders() {
     title.textContent = `${o.id} · ${R(o.total)}`;
     const sub = document.createElement('div');
     sub.className = 'note';
-    sub.textContent = `${o.customerName} (${o.customerEmail}) · ${String(o.paymentMethod || '').toUpperCase()} · ${formatTs(o.createdAt)}`;
+    sub.textContent = `${o.customerName} (${o.customerEmail}${o.customerPhone ? ' · ' + o.customerPhone : ''}) · ${String(o.paymentMethod || '').toUpperCase()} (${o.paymentStatus || ''}) · ${formatTs(o.createdAt)}`;
+    const itemsLine = document.createElement('div');
+    itemsLine.className = 'items-mini';
+    itemsLine.textContent = 'Items: ' + (o.items || []).map((i) => `${i.n || '#' + i.id} · ${i.size} ×${i.qty} (${R(i.price)})`).join(', ');
     const addr = document.createElement('div');
     addr.className = 'note';
-    addr.textContent = o.address || '';
-    info.append(title, sub, addr);
+    addr.textContent = `Ship to: ${o.address || ''}`;
+    info.append(title, sub, itemsLine, addr);
 
     const sel = document.createElement('select');
     ['Placed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'].forEach((s) => sel.add(new Option(s, s)));
@@ -371,13 +828,25 @@ function renderOrders() {
 }
 
 function renderMessages() {
+  renderChips($('#messages-filter'), ['All', 'Unread', 'Read'], messageFilter, (opt) => {
+    messageFilter = opt;
+    renderMessages();
+  });
+
   const box = $('#messages-list');
   box.replaceChildren();
-  if (!messages.length) {
-    box.textContent = 'No customer messages yet.';
+  const filtered = messages.filter((m) => {
+    if (messageFilter === 'Unread') return m.status === 'new';
+    if (messageFilter === 'Read') return m.status === 'read';
+    return true;
+  });
+
+  if (!filtered.length) {
+    box.textContent = 'No customer messages match the filter.';
     return;
   }
-  messages.forEach((m) => {
+
+  filtered.forEach((m) => {
     const row = document.createElement('div');
     row.className = 'row';
     const info = document.createElement('span');
@@ -398,6 +867,7 @@ function renderMessages() {
 
     if (m.status === 'new') {
       const btn = document.createElement('button');
+      btn.className = 'sm';
       btn.textContent = 'Mark read';
       btn.onclick = async () => {
         try {
@@ -409,6 +879,19 @@ function renderMessages() {
       };
       row.append(btn);
     }
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'delete sm';
+    delBtn.textContent = 'Delete';
+    delBtn.onclick = async () => {
+      try {
+        await FB.deleteMessageDoc(m.id);
+        notice('Message deleted.');
+      } catch (e) {
+        notice(FB.parseFriendlyError(e), true);
+      }
+    };
+    row.append(delBtn);
     box.append(row);
   });
 }
@@ -462,6 +945,36 @@ $('#seed-btn').onclick = () => runSeed($('#seed-btn'));
 $('#reseed-btn').onclick = () => runSeed($('#reseed-btn'));
 $('#reset-btn').onclick = resetProductForm;
 
+$('#users-search').oninput = (e) => { userSearch = e.target.value; renderUsers(); };
+$('#orders-search').oninput = (e) => { orderSearch = e.target.value; renderOrders(); };
+$('#products-search').oninput = (e) => { productSearch = e.target.value; renderProducts(); };
+
+$('#export-users-btn').onclick = () => {
+  const rows = users.map((u) => {
+    const uid = u.uid || u.id;
+    const uOrders = orders.filter((o) => o.userId === uid);
+    const spend = uOrders.filter((o) => o.status !== 'Cancelled').reduce((s, o) => s + Number(o.total || 0), 0);
+    return [uid, u.name, u.email, u.phone || '', isUserAdmin(uid, u.email) ? 'Admin' : 'Customer', uOrders.length, spend, formatTs(u.createdAt)];
+  });
+  downloadCsv('vom-customers.csv', ['UID', 'Name', 'Email', 'Phone', 'Role', 'Orders', 'Total Spend (INR)', 'Joined'], rows);
+};
+
+$('#export-orders-btn').onclick = () => {
+  const rows = orders.map((o) => [
+    o.id,
+    o.status,
+    o.customerName,
+    o.customerEmail,
+    o.customerPhone || '',
+    o.address || '',
+    o.paymentMethod,
+    o.total,
+    (o.items || []).map((i) => `${i.n || '#' + i.id} (${i.size}) x${i.qty}`).join('; '),
+    formatTs(o.createdAt)
+  ]);
+  downloadCsv('vom-orders.csv', ['Order ID', 'Status', 'Customer', 'Email', 'Phone', 'Address', 'Payment', 'Total (INR)', 'Items', 'Date'], rows);
+};
+
 form.elements.photo.onchange = async () => {
   const file = form.elements.photo.files[0];
   if (!file) return;
@@ -514,16 +1027,37 @@ $('#config-form').onsubmit = async (e) => {
   }
 };
 
-$('#signin-btn').onclick = async () => {
+$('#admin-email-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $('#admin-email-btn');
+  if (btn.disabled) return;
+  btn.disabled = true;
+  const v = Object.fromEntries(new FormData(e.target));
+  try {
+    await FB.signInWithEmail(v);
+  } catch (err) {
+    notice(FB.parseFriendlyError(err), true);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+$('#signin-btn').onclick = async (e) => {
+  const btn = e.currentTarget;
+  if (btn.disabled) return;
+  btn.disabled = true;
   try {
     await FB.signInWithGoogle();
   } catch (err) {
     notice(FB.parseFriendlyError(err), true);
+  } finally {
+    btn.disabled = false;
   }
 };
 
 $('#signout-btn').onclick = async () => {
   clearSubs();
+  sessionStorage.setItem('vom_login_mode', 'customer');
   await FB.logOut();
 };
 
@@ -532,8 +1066,10 @@ function startAdminSubscriptions(uid) {
   unsubs.push(
     FB.subscribeCategories((rows) => { categories = rows; renderCategories(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
     FB.subscribeProducts((rows) => { products = rows; renderProducts(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
-    FB.subscribeConfig((cfg) => { storeConfig = cfg; renderConfig(); renderProducts(); }, (e) => notice(FB.parseFriendlyError(e), true)),
-    FB.subscribeOrders(uid, true, (rows) => { orders = rows; renderOrders(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
+    FB.subscribeConfig((cfg) => { storeConfig = cfg; renderConfig(); renderProducts(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
+    FB.subscribeOrders(uid, true, (rows) => { orders = rows; renderOrders(); renderUsers(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
+    FB.subscribeUsers((rows) => { users = rows; renderUsers(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
+    FB.subscribeAdmins((rows) => { admins = rows; renderUsers(); renderOverview(); }, (e) => notice(FB.parseFriendlyError(e), true)),
     FB.subscribeMessages((rows) => { messages = rows; renderMessages(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
     FB.subscribeAudit((rows) => { auditLogs = rows; renderAudit(); }, (e) => notice(FB.parseFriendlyError(e), true))
   );
@@ -543,23 +1079,31 @@ FB.onAuth(async (user) => {
   clearSubs();
   if (!user) {
     $('#auth-user').textContent = '';
+    $('#auth-role').hidden = true;
     $('#signout-btn').hidden = true;
     $('#gate-panel').hidden = false;
+    $('#gate-forms').hidden = false;
+    $('#gate-denied-actions').hidden = true;
     $('#admin-app').hidden = true;
-    $('#gate-note').textContent = 'Sign in with your verified Google admin account to manage products, categories, orders, messages, and store settings in Firebase.';
-    $('#signin-btn').hidden = false;
+    $('#gate-note').textContent = 'Sign in with your verified admin account to view all customers, orders, products, messages, and store settings.';
     return;
   }
   $('#auth-user').textContent = user.email || '';
   $('#signout-btn').hidden = false;
   const admin = await FB.checkIsAdmin(user);
   if (!admin) {
+    $('#auth-role').hidden = true;
     $('#gate-panel').hidden = false;
+    $('#gate-forms').hidden = true;
+    $('#gate-denied-actions').hidden = false;
     $('#admin-app').hidden = true;
-    $('#signin-btn').hidden = true;
-    $('#gate-note').textContent = `Signed in as ${user.email}, which does not have admin access. Sign out and sign in with ${FB.BOOTSTRAP_ADMIN_EMAIL}.`;
+    $('#gate-note').textContent = user.emailVerified
+      ? `Signed in as ${user.email} (Customer account). This account does not have admin privileges.`
+      : `Signed in as ${user.email}, but your email is not verified yet. Admin access requires a verified admin account.`;
     return;
   }
+  sessionStorage.setItem('vom_login_mode', 'admin');
+  $('#auth-role').hidden = false;
   $('#gate-panel').hidden = true;
   $('#admin-app').hidden = false;
   notice('Connected live to Firebase Firestore.');
