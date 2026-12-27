@@ -132,6 +132,10 @@ export function parseFriendlyError(error) {
   if (/weak-password/i.test(raw)) return 'Password must be at least 6 characters long.';
   if (/invalid-email/i.test(raw)) return 'Please enter a valid email address.';
   if (/too-many-requests/i.test(raw)) return 'Too many attempts. Please wait a moment and try again.';
+  if (/unauthorized-domain/i.test(raw)) {
+    const host = (typeof window !== 'undefined' && window.location && window.location.hostname) || 'this domain';
+    return `Domain "${host}" is not authorized for Firebase sign-in. Add it in Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
   if (/operation-not-allowed/i.test(raw)) return 'Email/Password sign-in is not enabled yet in Firebase Console (Authentication → Sign-in method → Email/Password). Use Google Sign-In or enable it first.';
   if (/permission/i.test(raw)) return 'Permission denied. Please sign in with an authorized account.';
   if (/offline/i.test(raw)) return 'Unable to reach Firebase Firestore. Please check your connection.';
