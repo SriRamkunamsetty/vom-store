@@ -26,6 +26,7 @@ let fbAdminTab = 'aov';
 let fbAdminUserSearch = '';
 let fbAdminOrderSearch = '';
 let fbAdminOrderFilter = 'All';
+let fbAdminProdSearch = '';
 let fbExpandedUid = null;
 let fbExpandedAddrs = [];
 let fbExpandedLoading = false;
@@ -61,6 +62,39 @@ function clearAdminSubs() {
   fbAdminsList = [];
   fbExpandedUid = null;
   fbExpandedAddrs = [];
+}
+
+function applyStoreConfigToDOM(cfg) {
+  window.VOM_CONFIG = { ...FB.DEFAULT_CONFIG, ...cfg };
+  let bar = document.getElementById('vom-ann-bar');
+  const txt = String(cfg.announcementText || '').trim();
+  if (cfg.announcementEnabled && txt) {
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'vom-ann-bar';
+      document.body.insertBefore(bar, document.body.firstChild);
+    }
+    bar.textContent = txt;
+    bar.hidden = false;
+  } else if (bar) {
+    bar.hidden = true;
+  }
+  const igWrap = document.querySelector('.ft-ig');
+  if (igWrap) {
+    igWrap.hidden = cfg.showInstagramBanner === false;
+    const igBtn = igWrap.querySelector('a.ig-btn');
+    if (igBtn && cfg.instagramUrl && /^https:\/\//.test(cfg.instagramUrl)) {
+      igBtn.href = cfg.instagramUrl;
+    }
+  }
+  const cp = document.querySelector('footer .cp');
+  if (cp) {
+    cp.textContent = `© 2026 Vault Of Men. Free shipping above ₹${Number(cfg.freeShippingMin ?? 999)}. Prices include GST.`;
+  }
+  if (!document.querySelector('form:focus-within')) {
+    const h = (location.hash || '#home').slice(1);
+    if (['home', 'contact', 'checkout'].includes(h)) B.route();
+  }
 }
 
 function ensureAdminSubsIfActive() {
@@ -448,6 +482,87 @@ function renderAdminTabBody() {
       ${filtered.map((o) => renderOrderCard(o, true)).join('') || '<div class="box empty">No matching orders found.</div>'}`;
   }
 
+  if (fbAdminTab === 'apr') {
+    const term = fbAdminProdSearch.trim().toLowerCase();
+    const allLive = B.D.filter((p) => p && !p.del);
+    const filtered = allLive.filter((p) => !term || [p.n, p.cat, p.coll, p.sku, '#' + p.id].join(' ').toLowerCase().includes(term));
+    const catOptions = (B.CATS.length ? B.CATS : ['Oversized Tees', 'Hoodies', 'Regular Tees', 'Polo Tees', 'Sweatshirts', 'Bottoms', 'Caps', 'Accessories'])
+      .map((c) => `<option value="${safeAttr(c)}">${safeAttr(c)}</option>`).join('');
+    const listHtml = filtered.map((p) => {
+      const off = Number(p.m) > 0 && Number(p.p) < Number(p.m) ? Math.round((1 - Number(p.p) / Number(p.m)) * 100) : 0;
+      const isHidden = p.visible === false;
+      return `<div class="box" style="margin-bottom:10px${isHidden ? ';opacity:.72' : ''}">
+        <div class="oh">
+          <div>
+            <b>${safeAttr(p.n)}</b>
+            ${isHidden ? ' <span class="bg2 r">Hidden</span>' : ''}
+            ${p.featured ? ' <span class="bg2 p">Featured</span>' : ''}
+            ${p.tag ? ` <span class="bg2 a">${safeAttr(p.tag)}</span>` : ''}
+            <small>#${p.id} · ${B.R(p.p)} (MRP ${B.R(p.m)}${off ? ` · ${off}% off` : ''}) · ${safeAttr(p.cat)}${p.maxPerOrder > 0 ? ` · Max ${p.maxPerOrder}/order` : ''}</small>
+          </div>
+          <span class="bg2 ${p.stock <= 0 ? 'r' : p.stock <= Number(fbConfig.lowStockThreshold ?? 10) ? 'a' : 'g'}">Stock ${p.stock}</span>
+        </div>
+        <div class="ac" style="flex-wrap:wrap;gap:6px">
+          <select class="in" style="width:auto;padding:5px 8px;font-size:12px" data-fb-quick-disc="${p.id}" aria-label="Quick discount for ${safeAttr(p.n)}">
+            <option value="__skip">Set % off…</option>
+            <option value="0">0% (MRP)</option>
+            <option value="10">10% off</option>
+            <option value="20">20% off</option>
+            <option value="30">30% off</option>
+            <option value="40">40% off</option>
+            <option value="50">50% off</option>
+          </select>
+          <button class="sb" data-fb-act="p-stock" data-id="${p.id}">+10 stock</button>
+          <button class="sb" data-fb-act="p-vis" data-id="${p.id}">${isHidden ? 'Show' : 'Hide'}</button>
+          <a class="sb" href="/editor">Full edit ↗</a>
+        </div>
+      </div>`;
+    }).join('') || '<div class="box empty">No matching products found.</div>';
+
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 class="d dh" style="margin:0">Products &amp; discounts (${allLive.length})</h2>
+        <a class="sb pr" href="/editor">Bulk campaigns &amp; full editor ↗</a>
+      </div>
+      <form id="fb-quick-add-product" class="box" style="margin-bottom:16px">
+        <h3 style="margin-bottom:10px">Quick add new product</h3>
+        <div class="fg">
+          <div class="w"><label>Product name</label><input class="in" name="n" required maxlength="120" placeholder="e.g. Venom Oversized Tee"></div>
+          <div><label>Category</label><select class="in" name="cat" required>${catOptions}</select></div>
+          <div><label>Collection</label><input class="in" name="coll" value="Marvel" maxlength="80"></div>
+          <div><label>MRP (₹)</label><input class="in" name="m" type="number" min="1" value="1999" required></div>
+          <div><label>Discounted price (₹)</label><input class="in" name="p" type="number" min="1" value="1199" required></div>
+          <div><label>Stock</label><input class="in" name="stock" type="number" min="0" value="25" required></div>
+          <div><label>Max qty / order (0 = off)</label><input class="in" name="maxPerOrder" type="number" min="0" max="100" value="0"></div>
+          <div><label>Offer end date</label><input class="in" name="offerUntil" type="date"></div>
+          <div><label>Offer ribbon</label><input class="in" name="offerLabel" maxlength="40" placeholder="FLASH SALE"></div>
+          <div><label>Badge</label><select class="in" name="tag"><option value="">None</option><option value="New">New</option><option value="Best">Bestseller</option><option value="Sale">Sale</option><option value="Limited">Limited</option><option value="Trending">Trending</option></select></div>
+          <div><label>Offer qty limit (0 = off)</label><input class="in" name="offerLimit" type="number" min="0" max="1000" value="0"></div>
+        </div>
+        <div class="ac" style="margin-top:12px"><button class="sb pr" type="submit">Add product live</button></div>
+      </form>
+      <div style="margin-bottom:12px"><input class="in" id="fb-admin-prod-q" placeholder="Search products by name, category, collection, or #ID…" value="${safeAttr(fbAdminProdSearch)}"></div>
+      ${listHtml}`;
+  }
+
+  if (fbAdminTab === 'asg') {
+    return `<h2 class="d dh">Quick store settings</h2>
+      <p class="mt" style="margin-bottom:12px">Changes apply live to all visitors immediately. Open the <a href="/editor" style="color:var(--gold);text-decoration:underline">Full Admin Editor</a> for promo cards, categories, and bulk campaigns.</p>
+      <form id="fb-quick-config-form" class="box">
+        <div class="fg">
+          <div class="w"><label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="storeOpen" ${fbConfig.storeOpen !== false ? 'checked' : ''}> Store open (accepting orders)</label></div>
+          <div class="w"><label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="announcementEnabled" ${fbConfig.announcementEnabled ? 'checked' : ''}> Show top announcement bar</label></div>
+          <div class="w"><label>Announcement bar text</label><input class="in" name="announcementText" maxlength="160" value="${safeAttr(fbConfig.announcementText || '')}" placeholder="FLASH SALE: Extra 10% off with VOM10"></div>
+          <div><label>Coupon code</label><input class="in" name="couponCode" maxlength="20" value="${safeAttr(fbConfig.couponCode || 'VOM10')}"></div>
+          <div><label>Coupon discount (%)</label><input class="in" name="couponPercent" type="number" min="0" max="50" value="${Number(fbConfig.couponPercent ?? 10)}"></div>
+          <div><label>Free shipping min (₹)</label><input class="in" name="freeShippingMin" type="number" min="0" value="${Number(fbConfig.freeShippingMin ?? 999)}"></div>
+          <div><label>Global max qty / order (0 = off)</label><input class="in" name="globalMaxPerOrder" type="number" min="0" max="50" value="${Number(fbConfig.globalMaxPerOrder ?? 0)}"></div>
+          <div><label>Homepage bestsellers count</label><input class="in" name="homepageBestsellerLimit" type="number" min="4" max="24" value="${Number(fbConfig.homepageBestsellerLimit ?? 8)}"></div>
+          <div><label>Shipping fee (₹)</label><input class="in" name="shippingFee" type="number" min="0" value="${Number(fbConfig.shippingFee ?? 79)}"></div>
+        </div>
+        <div class="ac" style="margin-top:12px"><button class="sb pr" type="submit">Save store settings</button></div>
+      </form>`;
+  }
+
   return '';
 }
 
@@ -460,8 +575,10 @@ window._vomLoginLanding = function loginLanding() {
   if (inAdminView) {
     const adminNav = [
       ['aov', 'Overview'],
+      ['apr', 'Products & discounts'],
+      ['aor', `All orders (${fbAllOrders.length})`],
       ['aus', `All customers (${fbAllUsers.length})`],
-      ['aor', `All orders (${fbAllOrders.length})`]
+      ['asg', 'Store settings']
     ];
     return `<div class="wrap pg dash">
       <aside class="box dside">
@@ -525,6 +642,10 @@ window._vomReviewOrder = function reviewOrder() {
   const city = (defAddr && defAddr.city) || '';
   const pin = (defAddr && defAddr.pin) || '';
 
+  const isStoreClosed = fbConfig.storeOpen === false;
+  const closedBanner = isStoreClosed
+    ? `<div class="box" style="margin-bottom:18px;border-color:#e5484d"><b>Orders temporarily paused</b><p class="mt" style="margin:4px 0 0">${safeAttr(fbConfig.closedMessage || FB.DEFAULT_CONFIG.closedMessage)}</p></div>`
+    : '';
   const signInCallout = !fbUser
     ? `<div class="box" style="margin-bottom:18px">
         <h3 style="margin-bottom:6px">Sign in to complete your order</h3>
@@ -538,6 +659,7 @@ window._vomReviewOrder = function reviewOrder() {
 
   return `<section class="wrap pg" style="padding-block:40px">
     <h1 class="d" style="font-size:clamp(34px,4.5vw,52px);margin-bottom:20px">Checkout</h1>
+    ${closedBanner}
     ${signInCallout}
     <form class="two" id="fb-checkout-form">
       <div class="box">
@@ -571,7 +693,7 @@ window._vomReviewOrder = function reviewOrder() {
         <div class="row"><span>Shipping</span><span>${T.sh ? B.R(T.sh) : 'Free'}</span></div>
         <div class="row" id="fb-cod-row" hidden><span>COD fee</span><span>${B.R(Number(fbConfig.codFee ?? 49))}</span></div>
         <div class="row tot"><span>Total</span><b id="fb-co-total">${B.R(T.t)}</b></div>
-        <button class="btn full" type="submit" id="fb-place-order" style="margin-top:16px" ${fbUser ? '' : 'disabled'}><span>${fbUser ? 'Place order' : 'Sign in above to order'}</span></button>
+        <button class="btn full" type="submit" id="fb-place-order" style="margin-top:16px" ${fbUser && !isStoreClosed ? '' : 'disabled'}><span>${isStoreClosed ? 'Orders temporarily paused' : fbUser ? 'Place order' : 'Sign in above to order'}</span></button>
         <a class="btn o full" href="#cart" style="margin-top:10px"><span>Back to cart</span></a>
       </div>
     </form>
@@ -822,6 +944,27 @@ document.addEventListener('click', async (e) => {
     } catch (err) {
       B.toast(FB.parseFriendlyError(err));
     }
+  } else if (act === 'p-stock' && fbIsAdmin) {
+    const pid = Number(actBtn.dataset.id);
+    const p = B.D.find((x) => x && Number(x.id) === pid);
+    if (!p) return;
+    try {
+      await FB.restockProduct(pid, 10, p.n);
+      B.toast(`Added +10 stock to ${p.n}`);
+    } catch (err) {
+      B.toast(FB.parseFriendlyError(err));
+    }
+  } else if (act === 'p-vis' && fbIsAdmin) {
+    const pid = Number(actBtn.dataset.id);
+    const p = B.D.find((x) => x && Number(x.id) === pid);
+    if (!p) return;
+    const nextVis = p.visible === false;
+    try {
+      await FB.quickUpdateProduct(pid, { visible: nextVis }, `${p.n} -> ${nextVis ? 'Visible' : 'Hidden'}`);
+      B.toast(`${p.n} is now ${nextVis ? 'live' : 'hidden'}`);
+    } catch (err) {
+      B.toast(FB.parseFriendlyError(err));
+    }
   } else if (act === 'set-plan') {
     try {
       await FB.savePreferences(fbUser.uid, { ...fbPrefs, plan: actBtn.dataset.plan });
@@ -845,6 +988,12 @@ document.addEventListener('input', (e) => {
     refreshAccountIfOpen();
     const inp = $('#fb-admin-order-q');
     if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+  } else if (e.target.id === 'fb-admin-prod-q') {
+    fbAdminProdSearch = e.target.value;
+    const pos = e.target.selectionStart;
+    refreshAccountIfOpen();
+    const inp = $('#fb-admin-prod-q');
+    if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
   }
 });
 
@@ -856,6 +1005,22 @@ document.addEventListener('change', async (e) => {
     if (codRow) codRow.hidden = method !== 'cod';
     const totEl = $('#fb-co-total');
     if (totEl) totEl.textContent = B.R(T.t);
+  }
+  const quickDiscId = e.target.dataset?.fbQuickDisc;
+  if (quickDiscId && fbIsAdmin && e.target.value !== '__skip') {
+    const pid = Number(quickDiscId);
+    const pct = Number(e.target.value);
+    const p = B.D.find((x) => x && Number(x.id) === pid);
+    if (p) {
+      const nextP = Math.max(1, Math.round(Number(p.m) * (1 - pct / 100)));
+      try {
+        await FB.quickUpdateProduct(pid, { p: nextP }, `${p.n} discount -> ${pct}%`);
+        B.toast(`${p.n}: ${pct}% off (${B.R(nextP)})`);
+      } catch (err) {
+        B.toast(FB.parseFriendlyError(err));
+      }
+    }
+    e.target.value = '__skip';
   }
   const orderId = e.target.dataset?.fbAdminOrderStatus;
   if (orderId && fbIsAdmin) {
@@ -941,6 +1106,37 @@ document.addEventListener('submit', async (e) => {
     } catch (err) {
       if (errEl) errEl.textContent = FB.parseFriendlyError(err);
       btn.disabled = false;
+    }
+    return;
+  }
+
+  if (form.id === 'fb-quick-add-product' && fbIsAdmin) {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    try {
+      const id = await FB.saveProductDoc({ ...data, visible: true, featured: false, sizes: FB.DEFAULT_SIZES }, null);
+      form.reset();
+      B.toast(`Added product #${id} live!`);
+    } catch (err) {
+      B.toast(FB.parseFriendlyError(err));
+    }
+    return;
+  }
+
+  if (form.id === 'fb-quick-config-form' && fbIsAdmin) {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    try {
+      await FB.saveStoreConfig({
+        ...fbConfig,
+        ...data,
+        storeOpen: form.elements.storeOpen.checked,
+        announcementEnabled: form.elements.announcementEnabled.checked,
+        seeded: B.D.some((p) => p && !p.del)
+      });
+      B.toast('Store settings saved live!');
+    } catch (err) {
+      B.toast(FB.parseFriendlyError(err));
     }
     return;
   }
@@ -1098,7 +1294,7 @@ document.addEventListener('submit', async (e) => {
 catalogUnsubs.push(
   FB.subscribeCategories(applyRemoteCategories, (err) => console.warn('Categories sync:', err)),
   FB.subscribeProducts(applyRemoteCatalog, (err) => console.warn('Products sync:', err)),
-  FB.subscribeConfig((cfg) => { fbConfig = cfg; }, (err) => console.warn('Config sync:', err))
+  FB.subscribeConfig((cfg) => { fbConfig = cfg; applyStoreConfigToDOM(cfg); }, (err) => console.warn('Config sync:', err))
 );
 
 FB.onAuth(async (user) => {

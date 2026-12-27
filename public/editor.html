@@ -7,53 +7,87 @@
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:#0e0e12;color:#f4f1e9;font:15px/1.5 system-ui,-apple-system,sans-serif}
-main{max-width:1200px;margin:auto;padding:24px}
+:root{--bg:#0e0e12;--card:#17171d;--card2:#111116;--line:#2f2d38;--ink:#f4f1e9;--mute:#a8a298;--gold:#d4a23a;--gold2:#edbd58;--ok:#62e39a;--warn:#f3c460;--err:#ff9396;--adm:#cdb4ff}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:1280px;margin:auto;padding:24px}
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #2b2932}
 h1{font-size:28px;letter-spacing:-.5px;margin:0}
 h2{margin:0 0 12px;font-size:20px}
-h3{margin:0 0 8px;font-size:15px;color:#edbd58}
-a{color:#edbd58;text-decoration:none}
+h3{margin:0 0 10px;font-size:15px;color:var(--gold2)}
+a{color:var(--gold2);text-decoration:none}
 a:hover{text-decoration:underline}
-section,form.panel,.card{border:1px solid #2f2d38;border-radius:16px;background:#17171d;padding:20px;margin:16px 0}
+section,form.panel,.card{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:20px;margin:16px 0}
 label{display:grid;gap:5px;color:#c6c1b7;font-size:13px}
-input,select,textarea,button{font:inherit;color:inherit;border:1px solid #44424d;border-radius:9px;padding:10px 12px;background:#22222a}
+label.inline{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--ink);font-size:14px}
+label.inline input[type=checkbox]{width:17px;height:17px;accent-color:var(--gold)}
+input,select,textarea,button{font:inherit;color:inherit;border:1px solid #44424d;border-radius:9px;padding:9px 12px;background:#22222a}
+input[type=color]{padding:2px;height:40px;width:100%;cursor:pointer}
+input[type=checkbox]{cursor:pointer}
 button{cursor:pointer;transition:.15s}
-button:hover:not(:disabled){border-color:#edbd58}
+button:hover:not(:disabled){border-color:var(--gold2)}
 button:disabled{opacity:.55;cursor:not-allowed}
-button.primary{background:#d4a23a;color:#17120a;font-weight:700;border:0}
+button.primary{background:var(--gold);color:#17120a;font-weight:700;border:0}
+button.primary:hover:not(:disabled){background:var(--gold2)}
 button.delete{color:#ff9b9b;border-color:#5a2f32}
 button.sm{padding:6px 10px;font-size:13px}
+button.xs{padding:4px 8px;font-size:12px;border-radius:7px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
-.kpi{border:1px solid #2f2d38;border-radius:14px;background:#17171d;padding:16px}
-.kpi small{display:block;color:#a8a298;font-size:12px}
-.kpi b{font-size:24px;color:#edbd58}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.editor-split{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-items:start}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.kpi{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:15px}
+.kpi small{display:block;color:var(--mute);font-size:12px}
+.kpi b{font-size:23px;color:var(--gold2)}
 .wide{grid-column:1/-1}
-.row{display:flex;gap:12px;align-items:center;border-bottom:1px solid #2a2832;padding:12px 0;flex-wrap:wrap}
+.row{display:flex;gap:10px;align-items:center;border-bottom:1px solid #2a2832;padding:12px 0;flex-wrap:wrap}
 .row:last-child{border-bottom:0}
-.row span.grow{flex:1;min-width:190px}
-.row img{width:46px;height:56px;object-fit:cover;border-radius:6px;background:#0a0a0d}
+.row span.grow{flex:1;min-width:200px}
+.row img.thumb{width:48px;height:58px;object-fit:cover;border-radius:8px;background:#0a0a0d;border:1px solid #2b2934}
+.thumb-ph{width:48px;height:58px;border-radius:8px;border:1px solid #2b2934;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
-.tabs button.on,.chips button.on{background:#d4a23a;color:#141008;border-color:#d4a23a;font-weight:700}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
-.chips button{padding:6px 12px;border-radius:99px;font-size:13px}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
-.toolbar input{flex:1;min-width:220px}
-.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:#2a2832;color:#ddd}
-.badge.ok{background:#123320;color:#62e39a}
-.badge.warn{background:#3a2b10;color:#f3c460}
-.badge.err{background:#3d1719;color:#ff9396}
-.badge.adm{background:#2d1f47;color:#cdb4ff}
-.subbox{width:100%;background:#111116;border:1px solid #2b2934;border-radius:10px;padding:14px;margin-top:8px}
+.tabs button.on,.chips button.on{background:var(--gold);color:#141008;border-color:var(--gold);font-weight:700}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px;align-items:center}
+.chips button{padding:5px 11px;border-radius:99px;font-size:12px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar input.grow{flex:1;min-width:200px}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;background:#2a2832;color:#ddd;white-space:nowrap}
+.badge.ok{background:#123320;color:var(--ok)}
+.badge.warn{background:#3a2b10;color:var(--warn)}
+.badge.err{background:#3d1719;color:var(--err)}
+.badge.adm{background:#2d1f47;color:var(--adm)}
+.badge.gold{background:#3b2c0d;color:var(--gold2)}
+.subbox{width:100%;background:var(--card2);border:1px solid #2b2934;border-radius:10px;padding:14px;margin-top:8px}
+.bulk-bar{background:#1e1b13;border:1px solid #594418;border-radius:12px;padding:12px;margin:10px 0 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bulk-bar select,.bulk-bar input{padding:6px 9px;font-size:13px;background:#141318}
 .items-mini{font-size:13px;color:#c9c4ba;margin:4px 0}
-#photo-preview{max-width:140px;max-height:160px;border-radius:8px;margin-top:6px}
-#message{color:#edbd58;min-height:22px;margin:10px 0 0;font-weight:500}
-.note{color:#a8a298;font-size:13px}
+.fieldset{background:var(--card2);border:1px solid #2a2834;border-radius:12px;padding:14px;display:grid;gap:12px}
+.fieldset-title{font-size:13px;font-weight:700;color:var(--gold2);letter-spacing:.03em;text-transform:uppercase;margin:0}
+.sz-chips{display:flex;gap:6px;flex-wrap:wrap}
+.sz-chips button{padding:5px 11px;font-size:12px;border-radius:7px;min-width:44px}
+.sz-chips button.on{background:var(--ink);color:#111;border-color:var(--ink);font-weight:700}
+.preview-card{position:sticky;top:16px;background:var(--card2);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.preview-img{position:relative;aspect-ratio:4/5;display:grid;place-items:center;background:#191922;color:#fff;overflow:hidden}
+.preview-img img{width:100%;height:100%;object-fit:cover}
+.preview-tg{position:absolute;left:10px;top:10px;background:var(--gold);color:#111;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px}
+.preview-rb{position:absolute;right:10px;top:10px;background:#e11d1d;color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;letter-spacing:.04em}
+.preview-oos{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.78);color:#fff;text-align:center;font-size:12px;font-weight:700;padding:6px}
+.preview-bd{padding:12px}
+.preview-bd small{color:var(--mute);font-size:11px}
+.preview-bd h4{margin:4px 0 6px;font-size:15px}
+.preview-pr{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap}
+.preview-pr s{color:var(--mute);font-size:12px}
+.preview-pr em{color:var(--ok);font-style:normal;font-size:12px;font-weight:700}
+.ann-preview{padding:8px 14px;border-radius:9px;background:linear-gradient(90deg,#2d220a,#3f2e0c,#2d220a);border:1px solid #6b5017;color:#f8dfa0;font-size:13px;text-align:center}
+#photo-preview{max-width:120px;max-height:140px;border-radius:8px;margin-top:6px}
+#message{color:var(--gold2);min-height:22px;margin:10px 0 0;font-weight:500}
+.note{color:var(--mute);font-size:13px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .gate-card{max-width:460px;margin:28px auto}
 .divider{text-align:center;color:#7e7970;font-size:12px;margin:14px 0}
-@media(max-width:640px){main{padding:12px}.grid{grid-template-columns:1fr}}
+.savings-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:#123320;color:var(--ok);font-size:12px;font-weight:700}
+@media(max-width:900px){.editor-split{grid-template-columns:1fr}.preview-card{position:static;max-width:280px}}
+@media(max-width:680px){main{padding:12px}.grid,.grid3,.grid4{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -61,7 +95,7 @@ button.sm{padding:6px 10px;font-size:13px}
   <header>
     <div>
       <h1>VOM Admin Console</h1>
-      <p class="note" style="margin:4px 0 0">Real-time Firebase Firestore store &amp; customer management</p>
+      <p class="note" style="margin:4px 0 0">Full store customization · Pricing, discounts, limits, inventory, campaigns &amp; customers</p>
     </div>
     <div class="actions">
       <a href="/">← Storefront</a>
@@ -75,7 +109,7 @@ button.sm{padding:6px 10px;font-size:13px}
 
   <section id="gate-panel" class="gate-card">
     <h2>Admin Sign-In Required</h2>
-    <p class="note" id="gate-note">Sign in with your verified admin account to view all customers, orders, products, messages, and store settings.</p>
+    <p class="note" id="gate-note">Sign in with your verified admin account to manage products, discounts, limits, orders, customers, and storefront customizations.</p>
     <div id="gate-forms">
       <form id="admin-email-form" style="display:grid;gap:12px;margin-top:14px">
         <label>Admin email<input name="email" type="email" required maxlength="160" autocomplete="email" placeholder="admin@example.com"></label>
@@ -94,9 +128,10 @@ button.sm{padding:6px 10px;font-size:13px}
     <div class="kpis">
       <div class="kpi"><small>Customers</small><b id="kpi-users">0</b></div>
       <div class="kpi"><small>Total orders</small><b id="kpi-orders">0</b></div>
-      <div class="kpi"><small>Pending orders</small><b id="kpi-pending">0</b></div>
+      <div class="kpi"><small>Pending</small><b id="kpi-pending">0</b></div>
       <div class="kpi"><small>Revenue</small><b id="kpi-revenue">₹0</b></div>
-      <div class="kpi"><small>Products</small><b id="kpi-products">0</b></div>
+      <div class="kpi"><small>Live products</small><b id="kpi-products">0</b></div>
+      <div class="kpi"><small>On sale</small><b id="kpi-sale">0</b></div>
       <div class="kpi"><small>Low stock</small><b id="kpi-low">0</b></div>
       <div class="kpi"><small>Unread msgs</small><b id="kpi-messages">0</b></div>
     </div>
@@ -105,7 +140,7 @@ button.sm{padding:6px 10px;font-size:13px}
       <div class="row" style="padding:0;border:0">
         <span class="grow">
           <strong>Firebase catalog is empty</strong>
-          <div class="note">One-click sync uploads all 35 default VOM products, 8 categories, and store config into your Firestore database.</div>
+          <div class="note">One-click sync uploads all 35 default VOM products, 8 categories, and store settings into your Firestore database.</div>
         </span>
         <button class="primary" id="seed-btn">Seed Catalog to Firebase</button>
       </div>
@@ -113,15 +148,17 @@ button.sm{padding:6px 10px;font-size:13px}
 
     <div class="tabs" role="tablist">
       <button class="on" data-tab="overview">Overview</button>
-      <button data-tab="users">Customers</button>
+      <button data-tab="products">Products &amp; Pricing</button>
+      <button data-tab="offers">Offers &amp; Campaigns</button>
       <button data-tab="orders">Orders</button>
-      <button data-tab="products">Products</button>
+      <button data-tab="users">Customers</button>
       <button data-tab="categories">Categories</button>
       <button data-tab="messages">Messages</button>
-      <button data-tab="settings">Store Settings</button>
+      <button data-tab="settings">Store Customizer</button>
       <button data-tab="audit">Audit Log</button>
     </div>
 
+    <!-- OVERVIEW -->
     <div id="tab-overview">
       <div class="grid">
         <section style="margin:0">
@@ -143,58 +180,254 @@ button.sm{padding:6px 10px;font-size:13px}
       </div>
     </div>
 
-    <section id="tab-users" hidden>
-      <div class="toolbar">
-        <h2 style="margin:0;margin-right:auto">All Customers &amp; Orders</h2>
-        <input id="users-search" placeholder="Search name, email, phone, or UID…">
-        <button type="button" id="export-users-btn">Export CSV</button>
-      </div>
-      <div id="users-list"></div>
-    </section>
+    <!-- PRODUCTS & PRICING -->
+    <div id="tab-products" hidden>
+      <form id="product-form" class="panel">
+        <div class="toolbar" style="margin-bottom:14px">
+          <h2 id="form-title" style="margin:0;margin-right:auto">Add new product</h2>
+          <button type="button" class="sm" id="reset-btn">Clear form</button>
+        </div>
 
+        <div class="editor-split">
+          <div style="display:grid;gap:14px">
+            <div class="fieldset">
+              <p class="fieldset-title">Basic Details</p>
+              <div class="grid">
+                <label class="wide">Product name *<input name="n" required maxlength="120" placeholder="e.g. Iron Man Oversized Tee"></label>
+                <label>Category *<select name="cat" required></select></label>
+                <label>Collection<input name="coll" list="coll-list" value="Minimal Essentials" maxlength="80" placeholder="Marvel, DC, Game of Thrones…"></label>
+                <datalist id="coll-list">
+                  <option value="Marvel"></option>
+                  <option value="DC"></option>
+                  <option value="Game of Thrones"></option>
+                  <option value="Wednesday"></option>
+                  <option value="Minimal Essentials"></option>
+                </datalist>
+                <label>SKU / Code<input name="sku" maxlength="40" placeholder="e.g. VOM-MV-001"></label>
+                <label>Badge / Tag
+                  <select name="tag">
+                    <option value="">None</option>
+                    <option value="New">New</option>
+                    <option value="Best">Bestseller</option>
+                    <option value="Sale">Sale</option>
+                    <option value="Limited">Limited</option>
+                    <option value="Trending">Trending</option>
+                  </select>
+                </label>
+                <label class="wide">Description<textarea name="desc" rows="3" maxlength="2000" placeholder="Fabric GSM, fit notes, print details…"></textarea></label>
+              </div>
+            </div>
+
+            <div class="fieldset">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <p class="fieldset-title">Pricing &amp; Discount Control</p>
+                <span class="savings-pill" id="price-savings">Set MRP &amp; selling price</span>
+              </div>
+              <div class="grid3">
+                <label>MRP (₹) *<input name="m" type="number" min="1" step="1" value="1999" required></label>
+                <label>Discounted / Selling Price (₹) *<input name="p" type="number" min="1" step="1" value="1199" required></label>
+                <label>Discount (%)<input id="disc-pct-input" type="number" min="0" max="95" step="1" value="40"></label>
+              </div>
+              <div class="chips" style="margin:0">
+                <span class="note">Quick discount:</span>
+                <button type="button" data-qdisc="0">0%</button>
+                <button type="button" data-qdisc="10">10%</button>
+                <button type="button" data-qdisc="20">20%</button>
+                <button type="button" data-qdisc="30">30%</button>
+                <button type="button" data-qdisc="40">40%</button>
+                <button type="button" data-qdisc="50">50%</button>
+                <button type="button" data-qdisc="60">60%</button>
+              </div>
+              <div class="grid3">
+                <label>Offer ribbon label<input name="offerLabel" maxlength="40" placeholder="e.g. FLASH SALE"></label>
+                <label>Offer end date<input name="offerUntil" type="date"></label>
+                <label>Offer qty limit / order (0 = off)<input name="offerLimit" type="number" min="0" max="1000" step="1" value="0"></label>
+              </div>
+              <p class="note" style="margin:0">After the offer end date passes, the storefront automatically charges MRP until you update the offer.</p>
+            </div>
+
+            <div class="fieldset">
+              <p class="fieldset-title">Stock, Order Limits &amp; Visibility</p>
+              <div class="grid3">
+                <label>Available stock *<input name="stock" type="number" min="0" max="100000" step="1" value="25" required></label>
+                <label>Max qty per order (0 = unlimited)<input name="maxPerOrder" type="number" min="0" max="100" step="1" value="0"></label>
+                <div style="display:grid;gap:8px;align-content:center">
+                  <label class="inline"><input type="checkbox" name="visible" checked> Visible on storefront</label>
+                  <label class="inline"><input type="checkbox" name="featured"> Featured on homepage</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="fieldset">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <p class="fieldset-title">Sizes &amp; Colors</p>
+                <div class="actions">
+                  <button type="button" class="xs" id="sz-clothing-btn">Clothing (S–5XL)</button>
+                  <button type="button" class="xs" id="sz-all-btn">All</button>
+                  <button type="button" class="xs" id="sz-none-btn">Clear</button>
+                </div>
+              </div>
+              <div class="sz-chips" id="form-sizes"></div>
+              <div class="grid">
+                <label>Base garment color<input name="c" type="color" value="#151515"></label>
+                <label>Accent / print tint<input name="a" type="color" value="#d4a23a"></label>
+              </div>
+            </div>
+
+            <div class="fieldset">
+              <p class="fieldset-title">Product Image</p>
+              <div class="grid">
+                <label>Upload image (auto-compressed WebP)<input name="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+                <label>Or paste HTTPS image URL<input id="photo-url-input" type="url" placeholder="https://…"></label>
+              </div>
+              <div class="actions">
+                <img id="photo-preview" hidden alt="Selected product preview">
+                <button type="button" class="sm delete" id="clear-photo-btn" hidden>Remove image</button>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="primary" type="submit" id="save-product-btn">Save product to Firebase</button>
+              <button type="button" id="save-draft-btn">Save as Hidden Draft</button>
+            </div>
+          </div>
+
+          <!-- LIVE CARD PREVIEW -->
+          <div class="preview-card" aria-label="Live storefront card preview">
+            <div class="preview-img" id="pv-img-box">
+              <span id="pv-placeholder" style="font-weight:800;font-size:20px;opacity:.75">VOM</span>
+              <img id="pv-img" hidden alt="Preview">
+              <span class="preview-tg" id="pv-tag" hidden></span>
+              <span class="preview-rb" id="pv-ribbon" hidden></span>
+              <span class="preview-oos" id="pv-oos" hidden>Out of stock</span>
+            </div>
+            <div class="preview-bd">
+              <small id="pv-coll">Minimal Essentials</small>
+              <h4 id="pv-name">Product name</h4>
+              <div class="preview-pr">
+                <b id="pv-price">₹1,199</b>
+                <s id="pv-mrp">₹1,999</s>
+                <em id="pv-off">40% off</em>
+              </div>
+              <div id="pv-meta" class="note" style="margin-top:8px;font-size:11px">Stock 25 · Live</div>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <section>
+        <div class="toolbar">
+          <h2 style="margin:0;margin-right:auto">Catalog Products</h2>
+          <input id="products-search" class="grow" placeholder="Search name, SKU, category, collection, or #ID…">
+          <select id="products-cat-filter" aria-label="Filter by category"><option value="All">All categories</option></select>
+          <select id="products-sort" aria-label="Sort products">
+            <option value="id">Sort: ID</option>
+            <option value="price-asc">Price: Low → High</option>
+            <option value="price-desc">Price: High → Low</option>
+            <option value="disc-desc">Discount: Biggest</option>
+            <option value="stock-asc">Stock: Lowest</option>
+          </select>
+          <button type="button" id="export-products-btn">Export CSV</button>
+        </div>
+
+        <div class="chips" id="products-filter"></div>
+
+        <div class="actions" style="margin-bottom:8px">
+          <label class="inline"><input type="checkbox" id="select-all-products"> Select all visible (<span id="selected-count">0</span> selected)</label>
+          <button type="button" class="xs" id="clear-selection-btn" hidden>Clear selection</button>
+        </div>
+
+        <div id="bulk-bar" class="bulk-bar" hidden>
+          <strong style="color:var(--gold2);font-size:13px" id="bulk-label">0 selected</strong>
+          <input id="bulk-disc-pct" type="number" min="0" max="95" placeholder="Disc %" style="width:82px">
+          <button type="button" class="xs primary" id="bulk-apply-disc">Apply % off</button>
+          <button type="button" class="xs" id="bulk-clear-disc">Clear discount</button>
+          <input id="bulk-offer-until" type="date" title="Offer end date">
+          <button type="button" class="xs" id="bulk-apply-until">Set end date</button>
+          <input id="bulk-max-order" type="number" min="0" max="100" placeholder="Max/order" style="width:94px">
+          <button type="button" class="xs" id="bulk-apply-max">Set limit</button>
+          <button type="button" class="xs" id="bulk-stock-10">+10 stock</button>
+          <select id="bulk-tag-select">
+            <option value="__skip">Badge…</option>
+            <option value="">None</option>
+            <option value="New">New</option>
+            <option value="Best">Bestseller</option>
+            <option value="Sale">Sale</option>
+            <option value="Limited">Limited</option>
+            <option value="Trending">Trending</option>
+          </select>
+          <button type="button" class="xs" id="bulk-apply-tag">Set badge</button>
+          <button type="button" class="xs" id="bulk-show-btn">Show</button>
+          <button type="button" class="xs" id="bulk-hide-btn">Hide</button>
+        </div>
+
+        <div id="items"></div>
+      </section>
+    </div>
+
+    <!-- OFFERS & CAMPAIGNS -->
+    <div id="tab-offers" hidden>
+      <div class="kpis">
+        <div class="kpi"><small>Discounted items</small><b id="of-count">0</b></div>
+        <div class="kpi"><small>Average discount</small><b id="of-avg">0%</b></div>
+        <div class="kpi"><small>With end date</small><b id="of-timed">0</b></div>
+        <div class="kpi"><small>Expired offers</small><b id="of-expired">0</b></div>
+      </div>
+
+      <section>
+        <h2>Bulk Discount Campaign Builder</h2>
+        <p class="note" style="margin:-6px 0 14px">Apply a discount percentage, end date, per-order cap, and promo ribbon to an entire collection, category, or your whole catalog in one click.</p>
+        <form id="campaign-form" class="grid3">
+          <label>Target scope
+            <select name="scope" id="camp-scope">
+              <option value="all">All live products</option>
+              <option value="coll">Specific collection</option>
+              <option value="cat">Specific category</option>
+            </select>
+          </label>
+          <label id="camp-target-wrap" hidden>Target value<select name="target" id="camp-target"></select></label>
+          <label>Discount off MRP (%)<input name="pct" type="number" min="0" max="90" value="30" required></label>
+          <label>Offer ribbon label<input name="offerLabel" maxlength="40" placeholder="e.g. WEEKEND SALE"></label>
+          <label>Offer end date<input name="offerUntil" type="date"></label>
+          <label>Offer qty limit / order (0 = off)<input name="offerLimit" type="number" min="0" max="1000" value="0"></label>
+          <label>Max qty / order (blank = unchanged)<input name="maxPerOrder" type="number" min="0" max="100" placeholder="Keep current"></label>
+          <div class="wide actions">
+            <button class="primary" type="submit">Apply Campaign Live</button>
+            <button type="button" id="clear-expired-btn">Reset Expired Offers to MRP</button>
+          </div>
+        </form>
+      </section>
+
+      <section>
+        <h2>Active &amp; Scheduled Discounts</h2>
+        <div id="offers-list"></div>
+      </section>
+    </div>
+
+    <!-- ORDERS -->
     <section id="tab-orders" hidden>
       <div class="toolbar">
         <h2 style="margin:0;margin-right:auto">Live Orders</h2>
-        <input id="orders-search" placeholder="Search order ID, customer, email, phone…">
+        <input id="orders-search" class="grow" placeholder="Search order ID, customer, email, phone…">
         <button type="button" id="export-orders-btn">Export CSV</button>
       </div>
       <div class="chips" id="orders-filter"></div>
       <div id="orders"></div>
     </section>
 
-    <div id="tab-products" hidden>
-      <form id="product-form" class="panel">
-        <h2 id="form-title">Add product</h2>
-        <div class="grid">
-          <label class="wide">Product name<input name="n" required maxlength="120"></label>
-          <label class="wide">Description<textarea name="desc" rows="3" maxlength="2000"></textarea></label>
-          <label>Category<select name="cat" required></select></label>
-          <label>Collection<input name="coll" value="Minimal Essentials" maxlength="80"></label>
-          <label>Selling price (₹)<input name="p" type="number" min="1" required></label>
-          <label>MRP (₹)<input name="m" type="number" min="1" required></label>
-          <label>Stock<input name="stock" type="number" min="0" step="1" value="20" required></label>
-          <label>Offer quantity limit<input name="offerLimit" type="number" min="0" step="1" value="0"></label>
-          <label>Offer end date<input name="offerUntil" type="date"></label>
-          <label>Badge<select name="tag"><option value="">None</option><option value="New">New</option><option value="Best">Best</option></select></label>
-          <label class="wide">Product image (auto-compressed for Firestore)<input name="photo" type="file" accept="image/png,image/jpeg,image/webp"><img id="photo-preview" hidden alt="Selected product preview"></label>
-          <div class="wide actions">
-            <button class="primary" type="submit">Save product</button>
-            <button type="button" id="reset-btn">Clear</button>
-          </div>
-        </div>
-      </form>
-      <section>
-        <div class="toolbar">
-          <h2 style="margin:0;margin-right:auto">Catalog Products</h2>
-          <input id="products-search" placeholder="Search product name or category…">
-        </div>
-        <div class="chips" id="products-filter"></div>
-        <div id="items"></div>
-      </section>
-    </div>
+    <!-- USERS -->
+    <section id="tab-users" hidden>
+      <div class="toolbar">
+        <h2 style="margin:0;margin-right:auto">All Customers &amp; Orders</h2>
+        <input id="users-search" class="grow" placeholder="Search name, email, phone, or UID…">
+        <button type="button" id="export-users-btn">Export CSV</button>
+      </div>
+      <div id="users-list"></div>
+    </section>
 
+    <!-- CATEGORIES -->
     <section id="tab-categories" hidden>
-      <h2>Categories</h2>
+      <h2>Categories &amp; Sort Order</h2>
       <form id="category-form" class="actions" style="margin-bottom:14px">
         <input name="name" placeholder="New category name" required maxlength="60" style="flex:1;min-width:200px">
         <button class="primary" type="submit">Add category</button>
@@ -202,28 +435,71 @@ button.sm{padding:6px 10px;font-size:13px}
       <div id="categories-list"></div>
     </section>
 
+    <!-- MESSAGES -->
     <section id="tab-messages" hidden>
       <h2>Contact Messages</h2>
       <div class="chips" id="messages-filter"></div>
       <div id="messages-list"></div>
     </section>
 
+    <!-- STORE CUSTOMIZER -->
     <section id="tab-settings" hidden>
-      <h2>Store Settings</h2>
-      <form id="config-form" class="grid">
-        <label>Coupon code<input name="couponCode" maxlength="20" required></label>
-        <label>Coupon discount (%)<input name="couponPercent" type="number" min="0" max="50" required></label>
-        <label>Free shipping minimum (₹)<input name="freeShippingMin" type="number" min="0" required></label>
-        <label>Shipping fee (₹)<input name="shippingFee" type="number" min="0" required></label>
-        <label>COD fee (₹)<input name="codFee" type="number" min="0" required></label>
-        <label>Low-stock threshold<input name="lowStockThreshold" type="number" min="1" max="100" required></label>
-        <div class="wide actions">
-          <button class="primary" type="submit">Save settings</button>
+      <h2>Storefront &amp; Checkout Customizer</h2>
+      <form id="config-form" style="display:grid;gap:16px">
+        <div class="fieldset">
+          <p class="fieldset-title">Store Availability &amp; Announcement Bar</p>
+          <div class="grid">
+            <label class="inline"><input type="checkbox" name="storeOpen" checked> Store open (accepting customer orders)</label>
+            <label class="inline"><input type="checkbox" name="announcementEnabled"> Show top announcement bar on storefront</label>
+            <label class="wide">Announcement bar text<input name="announcementText" id="ann-text-in" maxlength="160" placeholder="e.g. FLASH SALE: Flat 40% off Marvel Tees • Extra 10% with VOM10"></label>
+            <div class="wide ann-preview" id="ann-preview" hidden></div>
+            <label class="wide">Paused / maintenance message (shown when store is paused)<input name="closedMessage" maxlength="200"></label>
+          </div>
+        </div>
+
+        <div class="fieldset">
+          <p class="fieldset-title">Coupons, Shipping &amp; Order Limits</p>
+          <div class="grid3">
+            <label>Coupon code<input name="couponCode" maxlength="20" required></label>
+            <label>Coupon discount (%)<input name="couponPercent" type="number" min="0" max="50" required></label>
+            <label>Free shipping minimum (₹)<input name="freeShippingMin" type="number" min="0" required></label>
+            <label>Shipping fee (₹)<input name="shippingFee" type="number" min="0" required></label>
+            <label>COD fee (₹)<input name="codFee" type="number" min="0" required></label>
+            <label>Low-stock threshold<input name="lowStockThreshold" type="number" min="1" max="100" required></label>
+            <label>Global max qty / item / order (0 = off)<input name="globalMaxPerOrder" type="number" min="0" max="50" required></label>
+            <label>Homepage bestsellers count (4–24)<input name="homepageBestsellerLimit" type="number" min="4" max="24" required></label>
+          </div>
+        </div>
+
+        <div class="fieldset">
+          <p class="fieldset-title">Homepage Promo Cards</p>
+          <div class="grid">
+            <label>Left promo title<input name="promoLeftTitle" maxlength="80"></label>
+            <label>Right promo title<input name="promoRightTitle" maxlength="80"></label>
+            <label>Left promo subtitle<input name="promoLeftSub" maxlength="140"></label>
+            <label>Right promo subtitle<input name="promoRightSub" maxlength="140"></label>
+          </div>
+        </div>
+
+        <div class="fieldset">
+          <p class="fieldset-title">Social, Support &amp; Returns Policy</p>
+          <div class="grid">
+            <label class="inline wide"><input type="checkbox" name="showInstagramBanner" checked> Show Instagram follow banner in footer</label>
+            <label class="wide">Instagram page URL (https://)<input name="instagramUrl" type="url" maxlength="240"></label>
+            <label>Support email<input name="supportEmail" type="email" maxlength="160" placeholder="support@yourstore.com"></label>
+            <label>Support phone<input name="supportPhone" maxlength="20" placeholder="+91 ..."></label>
+            <label class="wide">Returns policy text<input name="returnsPolicy" maxlength="200"></label>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="primary" type="submit">Save all customizations</button>
           <button type="button" id="reseed-btn">Sync default catalog</button>
         </div>
       </form>
     </section>
 
+    <!-- AUDIT LOG -->
     <section id="tab-audit" hidden>
       <h2>Admin Audit Log</h2>
       <div id="audit-list"></div>
@@ -238,9 +514,12 @@ const $ = (s) => document.querySelector(s);
 const message = $('#message');
 const form = $('#product-form');
 const R = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const discPct = (p, m) => (Number(m) > 0 && Number(p) < Number(m) ? Math.round((1 - Number(p) / Number(m)) * 100) : 0);
 
 let editingId = null;
 let photoData = '';
+let selectedSizes = [...FB.DEFAULT_SIZES];
 let products = [];
 let categories = [];
 let orders = [];
@@ -258,6 +537,9 @@ let orderSearch = '';
 let orderFilter = 'All';
 let productSearch = '';
 let productFilter = 'All';
+let productCatFilter = 'All';
+let productSort = 'id';
+let selectedProductIds = new Set();
 let messageFilter = 'All';
 
 function notice(text, isErr = false) {
@@ -287,8 +569,7 @@ function isUserAdmin(uid, email) {
 }
 
 function csvCell(v) {
-  const s = String(v ?? '').replace(/"/g, '""');
-  return `"${s}"`;
+  return `"${String(v ?? '').replace(/"/g, '""')}"`;
 }
 
 function downloadCsv(filename, headers, rows) {
@@ -305,7 +586,7 @@ function downloadCsv(filename, headers, rows) {
 
 function switchTab(tab) {
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
-  ['overview', 'users', 'orders', 'products', 'categories', 'messages', 'settings', 'audit'].forEach((t) => {
+  ['overview', 'products', 'offers', 'orders', 'users', 'categories', 'messages', 'settings', 'audit'].forEach((t) => {
     const el = $('#tab-' + t);
     if (el) el.hidden = t !== tab;
   });
@@ -326,9 +607,124 @@ function renderChips(container, options, active, onSelect) {
   }));
 }
 
+// ---------- Size Chips & Live Form Preview ----------
+
+function renderFormSizes() {
+  const box = $('#form-sizes');
+  box.replaceChildren(...FB.ALL_SIZE_OPTIONS.map((sz) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = sz;
+    if (selectedSizes.includes(sz)) btn.className = 'on';
+    btn.onclick = () => {
+      if (selectedSizes.includes(sz)) selectedSizes = selectedSizes.filter((x) => x !== sz);
+      else selectedSizes = [...selectedSizes, sz];
+      renderFormSizes();
+    };
+    return btn;
+  }));
+}
+
+$('#sz-clothing-btn').onclick = () => { selectedSizes = [...FB.DEFAULT_SIZES]; renderFormSizes(); };
+$('#sz-all-btn').onclick = () => { selectedSizes = [...FB.ALL_SIZE_OPTIONS]; renderFormSizes(); };
+$('#sz-none-btn').onclick = () => { selectedSizes = []; renderFormSizes(); };
+
+function updatePriceCalc(fromPct = false) {
+  const m = Number(form.elements.m.value || 0);
+  if (fromPct && m > 0) {
+    const pct = Math.max(0, Math.min(95, Number($('#disc-pct-input').value || 0)));
+    const nextP = Math.max(1, Math.round(m * (1 - pct / 100)));
+    form.elements.p.value = nextP;
+  }
+  const p = Number(form.elements.p.value || 0);
+  const pill = $('#price-savings');
+  if (m > 0 && p > 0 && p < m) {
+    const pct = discPct(p, m);
+    if (!fromPct) $('#disc-pct-input').value = pct;
+    pill.textContent = `Save ${R(m - p)} · ${pct}% OFF`;
+    pill.style.background = '#123320';
+    pill.style.color = '#62e39a';
+  } else if (m > 0 && p === m) {
+    if (!fromPct) $('#disc-pct-input').value = 0;
+    pill.textContent = 'No discount (full MRP)';
+    pill.style.background = '#2a2832';
+    pill.style.color = '#ddd';
+  } else if (p > m && m > 0) {
+    pill.textContent = 'Selling price exceeds MRP!';
+    pill.style.background = '#3d1719';
+    pill.style.color = '#ff9396';
+  } else {
+    pill.textContent = 'Set MRP & selling price';
+  }
+  updateCardPreview();
+}
+
+function updateCardPreview() {
+  const n = form.elements.n.value.trim() || 'Product name';
+  const coll = form.elements.coll.value.trim() || 'Minimal Essentials';
+  const p = Number(form.elements.p.value || 0);
+  const m = Number(form.elements.m.value || 0);
+  const stock = Number(form.elements.stock.value || 0);
+  const tag = form.elements.tag.value;
+  const offerLabel = form.elements.offerLabel.value.trim();
+  const visible = form.elements.visible.checked;
+  const featured = form.elements.featured.checked;
+  const maxOrder = Number(form.elements.maxPerOrder.value || 0);
+  const c = form.elements.c.value || '#151515';
+  const a = form.elements.a.value || '#d4a23a';
+
+  $('#pv-name').textContent = n;
+  $('#pv-coll').textContent = coll;
+  $('#pv-price').textContent = R(p);
+  $('#pv-mrp').textContent = R(m);
+  $('#pv-mrp').hidden = !(m > p);
+  const off = discPct(p, m);
+  $('#pv-off').textContent = `${off}% off`;
+  $('#pv-off').hidden = !(off > 0);
+  $('#pv-tag').textContent = tag === 'Best' ? 'Bestseller' : tag;
+  $('#pv-tag').hidden = !tag;
+  $('#pv-ribbon').textContent = offerLabel;
+  $('#pv-ribbon').hidden = !offerLabel;
+  $('#pv-oos').hidden = stock > 0;
+  $('#pv-img-box').style.background = `radial-gradient(circle at 50% 35%, ${a}44, ${c} 75%)`;
+
+  if (photoData) {
+    $('#pv-img').src = photoData;
+    $('#pv-img').hidden = false;
+    $('#pv-placeholder').hidden = true;
+  } else {
+    $('#pv-img').hidden = true;
+    $('#pv-placeholder').hidden = false;
+    $('#pv-placeholder').textContent = coll.toUpperCase().slice(0, 12);
+    $('#pv-placeholder').style.color = a;
+  }
+  const bits = [`Stock ${stock}`, visible ? 'Live' : 'Hidden'];
+  if (featured) bits.push('Featured');
+  if (maxOrder > 0) bits.push(`Max ${maxOrder}/order`);
+  $('#pv-meta').textContent = bits.join(' · ');
+}
+
+form.elements.m.addEventListener('input', () => updatePriceCalc(false));
+form.elements.p.addEventListener('input', () => updatePriceCalc(false));
+$('#disc-pct-input').addEventListener('input', () => updatePriceCalc(true));
+document.querySelectorAll('[data-qdisc]').forEach((btn) => {
+  btn.onclick = () => {
+    $('#disc-pct-input').value = btn.dataset.qdisc;
+    updatePriceCalc(true);
+  };
+});
+['n', 'coll', 'stock', 'tag', 'offerLabel', 'maxPerOrder', 'c', 'a', 'visible', 'featured'].forEach((k) => {
+  if (form.elements[k]) form.elements[k].addEventListener('input', updateCardPreview);
+  if (form.elements[k]) form.elements[k].addEventListener('change', updateCardPreview);
+});
+
+// ---------- KPIs & Overview ----------
+
 function renderKPIs() {
   const live = products.filter((p) => !p.del);
+  const activeVisible = live.filter((p) => p.visible !== false);
   const low = live.filter((p) => Number(p.stock) <= storeConfig.lowStockThreshold);
+  const onSale = live.filter((p) => Number(p.p) < Number(p.m));
   const pending = orders.filter((o) => ['Placed', 'Packed'].includes(o.status)).length;
   const rev = orders.filter((o) => o.status !== 'Cancelled').reduce((s, o) => s + Number(o.total || 0), 0);
   const unread = messages.filter((m) => m.status === 'new').length;
@@ -336,11 +732,13 @@ function renderKPIs() {
   $('#kpi-orders').textContent = orders.length;
   $('#kpi-pending').textContent = pending;
   $('#kpi-revenue').textContent = R(rev);
-  $('#kpi-products').textContent = live.length;
+  $('#kpi-products').textContent = `${activeVisible.length}/${live.length}`;
+  $('#kpi-sale').textContent = onSale.length;
   $('#kpi-low').textContent = low.length;
   $('#kpi-messages').textContent = unread;
   $('#seed-banner').hidden = live.length > 0;
   renderOverview();
+  renderOffersTab();
 }
 
 function renderOverview() {
@@ -450,6 +848,462 @@ function renderOverview() {
   }
 }
 
+// ---------- Products Table & Bulk Controls ----------
+
+function getFilteredProducts() {
+  const term = productSearch.trim().toLowerCase();
+  const list = products.filter((p) => {
+    if (p.del) return false;
+    if (productCatFilter !== 'All' && p.cat !== productCatFilter) return false;
+    if (productFilter === 'Live' && p.visible === false) return false;
+    if (productFilter === 'Hidden' && p.visible !== false) return false;
+    if (productFilter === 'On Sale' && !(Number(p.p) < Number(p.m))) return false;
+    if (productFilter === 'Featured' && !p.featured) return false;
+    if (productFilter === 'Low stock' && !(Number(p.stock) > 0 && Number(p.stock) <= storeConfig.lowStockThreshold)) return false;
+    if (productFilter === 'Out of stock' && Number(p.stock) > 0) return false;
+    if (!term) return true;
+    return [p.n, p.sku, p.cat, p.coll, p.offerLabel, '#' + p.id].join(' ').toLowerCase().includes(term);
+  });
+  if (productSort === 'price-asc') list.sort((a, b) => Number(a.p) - Number(b.p));
+  else if (productSort === 'price-desc') list.sort((a, b) => Number(b.p) - Number(a.p));
+  else if (productSort === 'disc-desc') list.sort((a, b) => discPct(b.p, b.m) - discPct(a.p, a.m));
+  else if (productSort === 'stock-asc') list.sort((a, b) => Number(a.stock) - Number(b.stock));
+  else list.sort((a, b) => Number(a.id) - Number(b.id));
+  return list;
+}
+
+function updateBulkUI(filtered) {
+  const n = selectedProductIds.size;
+  $('#selected-count').textContent = n;
+  $('#bulk-label').textContent = `${n} selected`;
+  $('#bulk-bar').hidden = n === 0;
+  $('#clear-selection-btn').hidden = n === 0;
+  const allChk = $('#select-all-products');
+  allChk.checked = filtered.length > 0 && filtered.every((p) => selectedProductIds.has(Number(p.id)));
+}
+
+function resetProductForm() {
+  editingId = null;
+  photoData = '';
+  selectedSizes = [...FB.DEFAULT_SIZES];
+  form.reset();
+  form.elements.visible.checked = true;
+  form.elements.featured.checked = false;
+  form.elements.m.value = 1999;
+  form.elements.p.value = 1199;
+  form.elements.stock.value = 25;
+  form.elements.c.value = '#151515';
+  form.elements.a.value = '#d4a23a';
+  $('#photo-url-input').value = '';
+  $('#form-title').textContent = 'Add new product';
+  $('#photo-preview').hidden = true;
+  $('#clear-photo-btn').hidden = true;
+  renderFormSizes();
+  updatePriceCalc(false);
+}
+
+function loadProductIntoForm(p) {
+  resetProductForm();
+  editingId = p.id;
+  photoData = p.photo || '';
+  ['n', 'desc', 'cat', 'coll', 'sku', 'p', 'm', 'stock', 'offerLimit', 'offerUntil', 'offerLabel', 'maxPerOrder', 'tag', 'c', 'a'].forEach((k) => {
+    if (p[k] != null && form.elements[k]) form.elements[k].value = p[k];
+  });
+  form.elements.visible.checked = p.visible !== false;
+  form.elements.featured.checked = Boolean(p.featured);
+  selectedSizes = Array.isArray(p.sizes) ? [...p.sizes] : [...FB.DEFAULT_SIZES];
+  $('#form-title').textContent = `Edit product #${p.id} — ${p.n}`;
+  if (photoData) {
+    $('#photo-preview').src = photoData;
+    $('#photo-preview').hidden = false;
+    $('#clear-photo-btn').hidden = false;
+    if (/^https:\/\//.test(photoData)) $('#photo-url-input').value = photoData;
+  }
+  renderFormSizes();
+  updatePriceCalc(false);
+  switchTab('products');
+  form.scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderProducts() {
+  renderChips(
+    $('#products-filter'),
+    ['All', 'Live', 'Hidden', 'On Sale', 'Featured', 'Low stock', 'Out of stock'],
+    productFilter,
+    (opt) => { productFilter = opt; renderProducts(); }
+  );
+
+  const catSel = $('#products-cat-filter');
+  const prevCat = catSel.value || productCatFilter;
+  const catNames = [...new Set([...(categories.map((c) => c.name)), ...products.filter((p) => !p.del).map((p) => p.cat)])];
+  catSel.replaceChildren(new Option('All categories', 'All'), ...catNames.map((n) => new Option(n, n)));
+  catSel.value = catNames.includes(prevCat) ? prevCat : 'All';
+
+  const filtered = getFilteredProducts();
+  updateBulkUI(filtered);
+
+  const box = $('#items');
+  box.replaceChildren();
+  if (!filtered.length) {
+    box.textContent = products.some((p) => !p.del)
+      ? 'No products match the current filter.'
+      : 'No products in Firebase yet. Click "Seed Catalog to Firebase" above or add a product.';
+    return;
+  }
+
+  const today = todayISO();
+  filtered.forEach((p) => {
+    const pid = Number(p.id);
+    const off = discPct(p.p, p.m);
+    const expired = p.offerUntil && p.offerUntil < today && off > 0;
+    const isHidden = p.visible === false;
+
+    const row = document.createElement('div');
+    row.className = 'row';
+    if (isHidden) row.style.opacity = '0.68';
+
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.checked = selectedProductIds.has(pid);
+    chk.ariaLabel = `Select ${p.n}`;
+    chk.onchange = () => {
+      if (chk.checked) selectedProductIds.add(pid);
+      else selectedProductIds.delete(pid);
+      updateBulkUI(filtered);
+    };
+    row.append(chk);
+
+    if (p.photo) {
+      const im = document.createElement('img');
+      im.src = p.photo;
+      im.className = 'thumb';
+      im.alt = '';
+      row.append(im);
+    } else {
+      const ph = document.createElement('div');
+      ph.className = 'thumb-ph';
+      ph.style.background = `linear-gradient(135deg, ${p.c || '#181820'}, ${p.a || '#d4a23a'}55)`;
+      ph.textContent = '#' + pid;
+      row.append(ph);
+    }
+
+    const info = document.createElement('span');
+    info.className = 'grow';
+    const titleLine = document.createElement('div');
+    const strong = document.createElement('strong');
+    strong.textContent = p.n + ' ';
+    titleLine.append(strong);
+    if (isHidden) { const b = document.createElement('span'); b.className = 'badge err'; b.textContent = 'Hidden'; titleLine.append(b, ' '); }
+    if (p.featured) { const b = document.createElement('span'); b.className = 'badge gold'; b.textContent = '★ Featured'; titleLine.append(b, ' '); }
+    if (p.tag) { const b = document.createElement('span'); b.className = 'badge adm'; b.textContent = p.tag === 'Best' ? 'Bestseller' : p.tag; titleLine.append(b, ' '); }
+    if (p.offerLabel) { const b = document.createElement('span'); b.className = 'badge warn'; b.textContent = p.offerLabel; titleLine.append(b, ' '); }
+    if (expired) { const b = document.createElement('span'); b.className = 'badge err'; b.textContent = 'Offer expired'; titleLine.append(b, ' '); }
+
+    const meta = document.createElement('div');
+    meta.className = 'note';
+    const priceBit = off > 0 ? `${R(p.p)} (MRP ${R(p.m)} · ${off}% off)` : `${R(p.p)} (MRP)`;
+    const limBits = [];
+    if (p.sku) limBits.push(`SKU ${p.sku}`);
+    if (p.maxPerOrder > 0) limBits.push(`Max ${p.maxPerOrder}/order`);
+    if (p.offerLimit > 0) limBits.push(`Offer cap ${p.offerLimit}`);
+    if (p.offerUntil) limBits.push(`Ends ${p.offerUntil}`);
+    meta.textContent = `#${pid} · ${priceBit} · ${p.cat} · ${p.coll}${limBits.length ? ' · ' + limBits.join(' · ') : ''}`;
+    info.append(titleLine, meta);
+
+    const stockBadge = document.createElement('span');
+    stockBadge.className = 'badge ' + (p.stock <= 0 ? 'err' : p.stock <= storeConfig.lowStockThreshold ? 'warn' : 'ok');
+    stockBadge.textContent = `Stock ${p.stock}`;
+
+    const qDisc = document.createElement('select');
+    qDisc.ariaLabel = `Quick discount for ${p.n}`;
+    qDisc.style.padding = '4px 6px';
+    qDisc.style.fontSize = '12px';
+    [
+      ['__skip', 'Disc %'],
+      ['0', '0% (MRP)'],
+      ['10', '10% off'],
+      ['20', '20% off'],
+      ['30', '30% off'],
+      ['40', '40% off'],
+      ['50', '50% off'],
+      ['60', '60% off']
+    ].forEach(([val, lbl]) => qDisc.add(new Option(lbl, val)));
+    qDisc.onchange = async () => {
+      if (qDisc.value === '__skip') return;
+      const pct = Number(qDisc.value);
+      const nextP = Math.max(1, Math.round(Number(p.m) * (1 - pct / 100)));
+      try {
+        await FB.quickUpdateProduct(pid, { p: nextP }, `${p.n} discount -> ${pct}% (₹${nextP})`);
+        notice(`${p.n} updated to ${pct}% off (${R(nextP)}).`);
+      } catch (e) {
+        notice(FB.parseFriendlyError(e), true);
+      } finally {
+        qDisc.value = '__skip';
+      }
+    };
+
+    const minus1 = document.createElement('button');
+    minus1.className = 'xs';
+    minus1.textContent = '−1';
+    minus1.title = 'Remove 1 stock';
+    minus1.onclick = () => FB.restockProduct(pid, -1, p.n).then(() => notice(`Updated ${p.n} stock (-1).`)).catch((e) => notice(FB.parseFriendlyError(e), true));
+
+    const plus10 = document.createElement('button');
+    plus10.className = 'xs';
+    plus10.textContent = '+10';
+    plus10.title = 'Add 10 stock';
+    plus10.onclick = () => FB.restockProduct(pid, 10, p.n).then(() => notice(`Restocked ${p.n} (+10).`)).catch((e) => notice(FB.parseFriendlyError(e), true));
+
+    const visBtn = document.createElement('button');
+    visBtn.className = 'xs';
+    visBtn.textContent = isHidden ? 'Show' : 'Hide';
+    visBtn.onclick = () => FB.quickUpdateProduct(pid, { visible: isHidden }, `${p.n} -> ${isHidden ? 'Visible' : 'Hidden'}`)
+      .then(() => notice(`${p.n} is now ${isHidden ? 'live' : 'hidden'}.`))
+      .catch((e) => notice(FB.parseFriendlyError(e), true));
+
+    const dupBtn = document.createElement('button');
+    dupBtn.className = 'xs';
+    dupBtn.textContent = 'Duplicate';
+    dupBtn.onclick = async () => {
+      try {
+        const newId = await FB.duplicateProductDoc(p);
+        notice(`Duplicated as hidden draft #${newId}.`);
+      } catch (e) {
+        notice(FB.parseFriendlyError(e), true);
+      }
+    };
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'xs primary';
+    editBtn.textContent = 'Edit';
+    editBtn.onclick = () => loadProductIntoForm(p);
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'delete xs';
+    delBtn.textContent = 'Remove';
+    delBtn.onclick = async () => {
+      try {
+        await FB.removeProductDoc(pid, p.n);
+        selectedProductIds.delete(pid);
+        notice('Product removed from catalog.');
+      } catch (e) {
+        notice(FB.parseFriendlyError(e), true);
+      }
+    };
+
+    row.append(info, stockBadge, qDisc, minus1, plus10, visBtn, dupBtn, editBtn, delBtn);
+    box.append(row);
+  });
+}
+
+// ---------- Bulk Bar Event Handlers ----------
+
+$('#select-all-products').onchange = (e) => {
+  const filtered = getFilteredProducts();
+  if (e.target.checked) filtered.forEach((p) => selectedProductIds.add(Number(p.id)));
+  else filtered.forEach((p) => selectedProductIds.delete(Number(p.id)));
+  renderProducts();
+};
+$('#clear-selection-btn').onclick = () => { selectedProductIds.clear(); renderProducts(); };
+
+function getSelectedProductObjects() {
+  return products.filter((p) => !p.del && selectedProductIds.has(Number(p.id)));
+}
+
+$('#bulk-apply-disc').onclick = async () => {
+  const pct = Number($('#bulk-disc-pct').value);
+  if (!Number.isFinite(pct) || pct < 0 || pct > 95) return notice('Enter a discount between 0 and 95%.', true);
+  const targets = getSelectedProductObjects();
+  try {
+    const n = await FB.bulkUpdateProducts(targets, (p) => ({ p: Math.max(1, Math.round(Number(p.m) * (1 - pct / 100))) }), 'Bulk discount', `${pct}% off on ${targets.length} products`);
+    notice(`Applied ${pct}% discount to ${n} products.`);
+  } catch (e) { notice(FB.parseFriendlyError(e), true); }
+};
+
+$('#bulk-clear-disc').onclick = async () => {
+  const targets = getSelectedProductObjects();
+  try {
+    const n = await FB.bulkUpdateProducts(targets, (p) => ({ p: Number(p.m), offerLabel: '', offerUntil: '', offerLimit: 0 }), 'Bulk clear discount', `Reset ${targets.length} products to MRP`);
+    notice(`Cleared discounts on ${n} products.`);
+  } catch (e) { notice(FB.parseFriendlyError(e), true); }
+};
+
+$('#bulk-apply-until').onclick = async () => {
+  const dt = $('#bulk-offer-until').value;
+  const targets = getSelectedProductObjects();
+  try {
+    const n = await FB.bulkUpdateProducts(targets, () => ({ offerUntil: dt }), 'Bulk offer end date', `${dt || 'cleared'} on ${targets.length} products`);
+    notice(`Updated offer end date on ${n} products.`);
+  } catch (e) { notice(FB.parseFriendlyError(e), true); }
+};
+
+$('#bulk-apply-max').onclick = async () => {
+  const val = Math.floor(Number($('#bulk-max-order').value || 0));
+  if (!Number.isInteger(val) || val < 0 || val > 100) return notice('Max per order must be 0–100.', true);
+  const targets = getSelectedProductObjects();
+  try {
+    const n = await FB.bulkUpdateProducts(targets, () => ({ maxPerOrder: val }), 'Bulk order limit', `Max ${val}/order on ${targets.length} products`);
+    notice(`Set max ${val}/order on ${n} products.`);
+  } catch (e) { notice(FB.parseFriendlyError(e), true); }
+};
+
+$('#bulk-stock-10').onclick = async () => {
+  const targets = getSelectedProductObjects();
+  try {
+    const n = await FB.bulkUpdateProducts(targets, (p) => ({ stock: Math.min(100000, Number(p.stock || 0) + 10) }), 'Bulk restock', `+10 on ${targets.length} products`);
+    notice(`Added +10 stock to ${n} products.`);
+  } catch (e) { notice(FB.parseFriendlyError(e), true); }
+};
+
+$('#bulk-apply-tag').onclick = async () => {
+  const tag = $('#bulk-tag-select').value;
+  if (tag === '__skip') return;
+  const targets = getSelectedProductObjects();
+  try {
+    const n = await FB.bulkUpdateProducts(targets, () => ({ tag }), 'Bulk badge', `${tag || 'None'} on ${targets.length} products`);
+    notice(`Updated badge on ${n} products.`);
+  } catch (e) { notice(FB.parseFriendlyError(e), true); }
+};
+
+$('#bulk-show-btn').onclick = async () => {
+  const targets = getSelectedProductObjects();
+  try {
+    const n = await FB.bulkUpdateProducts(targets, () => ({ visible: true }), 'Bulk show', `Showed ${targets.length} products`);
+    notice(`Made ${n} products visible.`);
+  } catch (e) { notice(FB.parseFriendlyError(e), true); }
+};
+
+$('#bulk-hide-btn').onclick = async () => {
+  const targets = getSelectedProductObjects();
+  try {
+    const n = await FB.bulkUpdateProducts(targets, () => ({ visible: false }), 'Bulk hide', `Hid ${targets.length} products`);
+    notice(`Hidden ${n} products from storefront.`);
+  } catch (e) { notice(FB.parseFriendlyError(e), true); }
+};
+
+// ---------- Offers & Campaigns Tab ----------
+
+function updateCampaignTargets() {
+  const scope = $('#camp-scope').value;
+  const wrap = $('#camp-target-wrap');
+  const sel = $('#camp-target');
+  if (scope === 'all') { wrap.hidden = true; return; }
+  wrap.hidden = false;
+  const vals = scope === 'coll'
+    ? [...new Set(products.filter((p) => !p.del).map((p) => p.coll).filter(Boolean))]
+    : [...new Set([...(categories.map((c) => c.name)), ...products.filter((p) => !p.del).map((p) => p.cat)])];
+  sel.replaceChildren(...vals.map((v) => new Option(v, v)));
+}
+$('#camp-scope').onchange = updateCampaignTargets;
+
+function renderOffersTab() {
+  updateCampaignTargets();
+  const today = todayISO();
+  const live = products.filter((p) => !p.del);
+  const discounted = live.filter((p) => Number(p.p) < Number(p.m));
+  const timed = discounted.filter((p) => p.offerUntil);
+  const expired = discounted.filter((p) => p.offerUntil && p.offerUntil < today);
+  const avg = discounted.length
+    ? Math.round(discounted.reduce((s, p) => s + discPct(p.p, p.m), 0) / discounted.length)
+    : 0;
+
+  $('#of-count').textContent = discounted.length;
+  $('#of-avg').textContent = avg + '%';
+  $('#of-timed').textContent = timed.length;
+  $('#of-expired').textContent = expired.length;
+
+  const box = $('#offers-list');
+  box.replaceChildren();
+  if (!discounted.length) {
+    box.textContent = 'No discounted products yet. Use the Campaign Builder above or edit any product.';
+    return;
+  }
+  discounted.sort((a, b) => discPct(b.p, b.m) - discPct(a.p, a.m)).forEach((p) => {
+    const off = discPct(p.p, p.m);
+    const isExp = p.offerUntil && p.offerUntil < today;
+    const row = document.createElement('div');
+    row.className = 'row';
+    const info = document.createElement('span');
+    info.className = 'grow';
+    const title = document.createElement('strong');
+    title.textContent = `${p.n} `;
+    const badge = document.createElement('span');
+    badge.className = 'badge ' + (isExp ? 'err' : 'ok');
+    badge.textContent = isExp ? `Expired (${off}%)` : `${off}% OFF`;
+    info.append(title, badge);
+    if (p.offerLabel) {
+      const rb = document.createElement('span');
+      rb.className = 'badge gold';
+      rb.style.marginLeft = '6px';
+      rb.textContent = p.offerLabel;
+      info.append(rb);
+    }
+    const meta = document.createElement('div');
+    meta.className = 'note';
+    meta.textContent = `${R(p.p)} (MRP ${R(p.m)}) · ${p.coll} · ${p.offerUntil ? 'Ends ' + p.offerUntil : 'No end date'}${p.offerLimit ? ' · Cap ' + p.offerLimit + '/order' : ''}`;
+    info.append(meta);
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'xs';
+    editBtn.textContent = 'Edit offer';
+    editBtn.onclick = () => loadProductIntoForm(p);
+
+    const resetBtn = document.createElement('button');
+    resetBtn.className = 'xs delete';
+    resetBtn.textContent = 'End offer';
+    resetBtn.onclick = () => FB.quickUpdateProduct(p.id, { p: Number(p.m), offerUntil: '', offerLabel: '', offerLimit: 0 }, `Ended offer on ${p.n}`)
+      .then(() => notice(`Reset ${p.n} to MRP ${R(p.m)}.`))
+      .catch((e) => notice(FB.parseFriendlyError(e), true));
+
+    row.append(info, editBtn, resetBtn);
+    box.append(row);
+  });
+}
+
+$('#campaign-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const v = Object.fromEntries(new FormData(e.target));
+  const pct = Number(v.pct);
+  const scope = v.scope;
+  const target = v.target;
+  const targets = products.filter((p) => {
+    if (p.del) return false;
+    if (scope === 'coll') return p.coll === target;
+    if (scope === 'cat') return p.cat === target;
+    return true;
+  });
+  if (!targets.length) return notice('No matching products found for that campaign scope.', true);
+  try {
+    const n = await FB.bulkUpdateProducts(targets, (p) => {
+      const patch = {
+        p: Math.max(1, Math.round(Number(p.m) * (1 - pct / 100))),
+        offerLabel: String(v.offerLabel || '').trim().slice(0, 40),
+        offerUntil: v.offerUntil || '',
+        offerLimit: Math.max(0, Math.min(1000, Math.floor(Number(v.offerLimit || 0))))
+      };
+      if (v.maxPerOrder !== '' && v.maxPerOrder != null) {
+        patch.maxPerOrder = Math.max(0, Math.min(100, Math.floor(Number(v.maxPerOrder || 0))));
+      }
+      return patch;
+    }, 'Campaign applied', `${pct}% off on ${scope === 'all' ? 'all products' : target} (${targets.length} items)`);
+    notice(`Campaign applied live to ${n} products!`);
+  } catch (err) {
+    notice(FB.parseFriendlyError(err), true);
+  }
+};
+
+$('#clear-expired-btn').onclick = async () => {
+  const today = todayISO();
+  const expired = products.filter((p) => !p.del && p.offerUntil && p.offerUntil < today && Number(p.p) < Number(p.m));
+  if (!expired.length) return notice('No expired offers to clear.');
+  try {
+    const n = await FB.bulkUpdateProducts(expired, (p) => ({ p: Number(p.m), offerUntil: '', offerLabel: '', offerLimit: 0 }), 'Cleared expired offers', `Reset ${expired.length} expired offers to MRP`);
+    notice(`Reset ${n} expired offers to MRP.`);
+  } catch (err) { notice(FB.parseFriendlyError(err), true); }
+};
+
+// ---------- Customers, Orders, Categories, Messages, Config, Audit ----------
+
 function renderUsers() {
   const box = $('#users-list');
   box.replaceChildren();
@@ -458,10 +1312,7 @@ function renderUsers() {
     .filter((u) => !term || [u.name, u.email, u.phone, u.uid, u.id].join(' ').toLowerCase().includes(term))
     .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
 
-  if (!filtered.length) {
-    box.textContent = 'No customers match your search.';
-    return;
-  }
+  if (!filtered.length) { box.textContent = 'No customers match your search.'; return; }
 
   filtered.forEach((u) => {
     const uid = u.uid || u.id;
@@ -472,7 +1323,6 @@ function renderUsers() {
 
     const row = document.createElement('div');
     row.className = 'row';
-
     const info = document.createElement('span');
     info.className = 'grow';
     const strong = document.createElement('strong');
@@ -496,35 +1346,19 @@ function renderUsers() {
 
     const actions = document.createElement('div');
     actions.className = 'actions';
-
     const detBtn = document.createElement('button');
     detBtn.className = 'sm';
     detBtn.textContent = expandedUid === uid ? 'Hide details' : 'Orders & addresses';
     detBtn.onclick = async () => {
-      if (expandedUid === uid) {
-        expandedUid = null;
-        expandedDetails = null;
-        renderUsers();
-        return;
-      }
+      if (expandedUid === uid) { expandedUid = null; expandedDetails = null; renderUsers(); return; }
       expandedUid = uid;
       expandedDetails = { loading: true, addrs: [], prefs: null };
       renderUsers();
-      try {
-        const [addrs, prefs] = await Promise.all([
-          FB.getUserAddressesOnce(uid).catch(() => []),
-          FB.getUserPrefsOnce(uid).catch(() => null)
-        ]);
-        if (expandedUid === uid) {
-          expandedDetails = { loading: false, addrs, prefs };
-          renderUsers();
-        }
-      } catch (e) {
-        if (expandedUid === uid) {
-          expandedDetails = { loading: false, addrs: [], prefs: null };
-          renderUsers();
-        }
-      }
+      const [addrs, prefs] = await Promise.all([
+        FB.getUserAddressesOnce(uid).catch(() => []),
+        FB.getUserPrefsOnce(uid).catch(() => null)
+      ]);
+      if (expandedUid === uid) { expandedDetails = { loading: false, addrs, prefs }; renderUsers(); }
     };
     actions.append(detBtn);
 
@@ -534,81 +1368,54 @@ function renderUsers() {
       roleBtn.textContent = isAdm ? 'Remove Admin' : 'Make Admin';
       roleBtn.onclick = async () => {
         try {
-          if (isAdm) {
-            await FB.revokeAdminRole(uid, u.email);
-            notice(`Removed admin access from ${u.email}.`);
-          } else {
-            await FB.grantAdminRole(uid, u.email);
-            notice(`Granted admin access to ${u.email}.`);
-          }
-        } catch (e) {
-          notice(FB.parseFriendlyError(e), true);
-        }
+          if (isAdm) { await FB.revokeAdminRole(uid, u.email); notice(`Removed admin access from ${u.email}.`); }
+          else { await FB.grantAdminRole(uid, u.email); notice(`Granted admin access to ${u.email}.`); }
+        } catch (e) { notice(FB.parseFriendlyError(e), true); }
       };
       actions.append(roleBtn);
     }
 
     row.append(info, stats, actions);
-
     if (expandedUid === uid && expandedDetails) {
       const sub = document.createElement('div');
       sub.className = 'subbox';
-
       const pTitle = document.createElement('h3');
       pTitle.textContent = 'Subscription & Saved Addresses';
       sub.append(pTitle);
-
       if (expandedDetails.loading) {
-        const ld = document.createElement('div');
-        ld.className = 'note';
-        ld.textContent = 'Loading customer details…';
-        sub.append(ld);
+        const ld = document.createElement('div'); ld.className = 'note'; ld.textContent = 'Loading…'; sub.append(ld);
       } else {
-        const prefLine = document.createElement('div');
-        prefLine.className = 'items-mini';
-        prefLine.textContent = expandedDetails.prefs
-          ? `Plan: ${expandedDetails.prefs.plan === 'plus' ? 'VOM Plus' : 'Free'} · Email alerts: ${expandedDetails.prefs.email ? 'On' : 'Off'} · SMS: ${expandedDetails.prefs.sms ? 'On' : 'Off'} · WhatsApp: ${expandedDetails.prefs.wa ? 'On' : 'Off'}`
+        const pl = document.createElement('div');
+        pl.className = 'items-mini';
+        pl.textContent = expandedDetails.prefs
+          ? `Plan: ${expandedDetails.prefs.plan === 'plus' ? 'VOM Plus' : 'Free'} · Email: ${expandedDetails.prefs.email ? 'On' : 'Off'} · SMS: ${expandedDetails.prefs.sms ? 'On' : 'Off'} · WhatsApp: ${expandedDetails.prefs.wa ? 'On' : 'Off'}`
           : 'Plan: Free (default preferences)';
-        sub.append(prefLine);
-
+        sub.append(pl);
         if (!expandedDetails.addrs.length) {
-          const noa = document.createElement('div');
-          noa.className = 'note';
-          noa.textContent = 'No saved addresses.';
-          sub.append(noa);
+          const noa = document.createElement('div'); noa.className = 'note'; noa.textContent = 'No saved addresses.'; sub.append(noa);
         } else {
           expandedDetails.addrs.forEach((a) => {
-            const al = document.createElement('div');
-            al.className = 'items-mini';
+            const al = document.createElement('div'); al.className = 'items-mini';
             al.textContent = `${a.label}${a.isDefault ? ' (Default)' : ''}: ${a.name}, ${a.line}, ${a.city} ${a.pin} · ${a.phone}`;
             sub.append(al);
           });
         }
       }
-
       const oTitle = document.createElement('h3');
       oTitle.style.marginTop = '12px';
       oTitle.textContent = `Customer Orders (${uOrders.length})`;
       sub.append(oTitle);
-
       if (!uOrders.length) {
-        const noo = document.createElement('div');
-        noo.className = 'note';
-        noo.textContent = 'No orders placed by this customer yet.';
-        sub.append(noo);
+        const noo = document.createElement('div'); noo.className = 'note'; noo.textContent = 'No orders yet.'; sub.append(noo);
       } else {
         uOrders.forEach((o) => {
-          const line = document.createElement('div');
-          line.className = 'items-mini';
-          const summary = (o.items || []).map((i) => `${i.n || '#' + i.id} (${i.size}) ×${i.qty}`).join(', ');
-          line.textContent = `${o.id} · ${o.status} · ${R(o.total)} · ${formatTs(o.createdAt)} — ${summary}`;
+          const line = document.createElement('div'); line.className = 'items-mini';
+          line.textContent = `${o.id} · ${o.status} · ${R(o.total)} · ${formatTs(o.createdAt)} — ${(o.items || []).map((i) => `${i.n || '#' + i.id} (${i.size}) ×${i.qty}`).join(', ')}`;
           sub.append(line);
         });
       }
-
       row.append(sub);
     }
-
     box.append(row);
   });
 }
@@ -618,7 +1425,7 @@ function renderCategorySelect() {
   const prev = select.value;
   const names = categories.length
     ? categories.map((c) => c.name)
-    : ['Oversized Tees', 'Hoodies', 'Regular Tees', 'Polo Tees', 'Sweatshirts', 'Bottoms', 'Caps', 'Accessories'];
+    : ['Oversized Tees', 'Regular Tees', 'Polo Tees', 'Hoodies', 'Sweatshirts', 'Bottoms', 'Caps', 'Accessories'];
   select.replaceChildren(...names.map((n) => new Option(n, n)));
   if (names.includes(prev)) select.value = prev;
 }
@@ -627,158 +1434,63 @@ function renderCategories() {
   renderCategorySelect();
   const box = $('#categories-list');
   box.replaceChildren();
-  if (!categories.length) {
-    box.textContent = 'No categories in Firebase yet.';
-    return;
-  }
-  categories.forEach((c) => {
+  if (!categories.length) { box.textContent = 'No categories in Firebase yet.'; return; }
+  categories.forEach((c, idx) => {
     const count = products.filter((p) => !p.del && p.cat === c.name).length;
     const row = document.createElement('div');
     row.className = 'row';
     const label = document.createElement('span');
     label.className = 'grow';
-    label.textContent = `${c.name} `;
+    label.textContent = `${idx + 1}. ${c.name} `;
     const badge = document.createElement('span');
     badge.className = 'badge';
     badge.textContent = `${count} products`;
     label.append(badge);
-    const btn = document.createElement('button');
-    btn.className = 'delete sm';
-    btn.textContent = 'Remove';
-    btn.onclick = async () => {
-      try {
-        await FB.deleteCategoryDoc(c.id, c.name);
-        notice('Category removed.');
-      } catch (e) {
-        notice(FB.parseFriendlyError(e), true);
-      }
-    };
-    row.append(label, btn);
-    box.append(row);
-  });
-}
 
-function resetProductForm() {
-  editingId = null;
-  photoData = '';
-  form.reset();
-  $('#form-title').textContent = 'Add product';
-  $('#photo-preview').hidden = true;
-}
-
-function renderProducts() {
-  renderChips($('#products-filter'), ['All', 'Low stock', 'Out of stock'], productFilter, (opt) => {
-    productFilter = opt;
-    renderProducts();
-  });
-
-  const box = $('#items');
-  box.replaceChildren();
-  const term = productSearch.trim().toLowerCase();
-  const live = products.filter((p) => {
-    if (p.del) return false;
-    if (productFilter === 'Low stock' && !(Number(p.stock) > 0 && Number(p.stock) <= storeConfig.lowStockThreshold)) return false;
-    if (productFilter === 'Out of stock' && Number(p.stock) > 0) return false;
-    if (!term) return true;
-    return [p.n, p.cat, p.coll, '#' + p.id].join(' ').toLowerCase().includes(term);
-  });
-
-  if (!live.length) {
-    box.textContent = products.some((p) => !p.del)
-      ? 'No products match the current filter.'
-      : 'No products in Firebase yet. Click "Seed Catalog to Firebase" above or add a product.';
-    return;
-  }
-
-  live.forEach((p) => {
-    const row = document.createElement('div');
-    row.className = 'row';
-    if (p.photo) {
-      const im = document.createElement('img');
-      im.src = p.photo;
-      im.alt = '';
-      row.append(im);
-    }
-    const info = document.createElement('span');
-    info.className = 'grow';
-    const strong = document.createElement('strong');
-    strong.textContent = p.n;
-    const meta = document.createElement('div');
-    meta.className = 'note';
-    meta.textContent = `#${p.id} · ${R(p.p)} (MRP ${R(p.m)}) · ${p.cat} · ${p.coll}`;
-    info.append(strong, meta);
-
-    const stockBadge = document.createElement('span');
-    stockBadge.className = 'badge ' + (p.stock <= 0 ? 'err' : p.stock <= storeConfig.lowStockThreshold ? 'warn' : 'ok');
-    stockBadge.textContent = `Stock ${p.stock}`;
-
-    const plus5 = document.createElement('button');
-    plus5.className = 'sm';
-    plus5.textContent = '+5';
-    plus5.title = 'Add 5 stock';
-    plus5.onclick = async () => {
-      try {
-        await FB.restockProduct(p.id, 5, p.n);
-        notice(`Restocked ${p.n} (+5).`);
-      } catch (e) {
-        notice(FB.parseFriendlyError(e), true);
-      }
+    const up = document.createElement('button');
+    up.className = 'xs';
+    up.textContent = '↑';
+    up.disabled = idx === 0;
+    up.onclick = async () => {
+      const next = [...categories];
+      [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+      await FB.reorderCategories(next).then(() => notice('Category order saved.')).catch((e) => notice(FB.parseFriendlyError(e), true));
     };
 
-    const plus10 = document.createElement('button');
-    plus10.className = 'sm';
-    plus10.textContent = '+10';
-    plus10.title = 'Add 10 stock';
-    plus10.onclick = async () => {
-      try {
-        await FB.restockProduct(p.id, 10, p.n);
-        notice(`Restocked ${p.n} (+10).`);
-      } catch (e) {
-        notice(FB.parseFriendlyError(e), true);
-      }
+    const down = document.createElement('button');
+    down.className = 'xs';
+    down.textContent = '↓';
+    down.disabled = idx === categories.length - 1;
+    down.onclick = async () => {
+      const next = [...categories];
+      [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+      await FB.reorderCategories(next).then(() => notice('Category order saved.')).catch((e) => notice(FB.parseFriendlyError(e), true));
     };
 
-    const editBtn = document.createElement('button');
-    editBtn.className = 'sm';
-    editBtn.textContent = 'Edit';
-    editBtn.onclick = () => {
-      resetProductForm();
-      editingId = p.id;
-      photoData = p.photo || '';
-      ['n', 'desc', 'cat', 'coll', 'p', 'm', 'stock', 'offerLimit', 'offerUntil', 'tag'].forEach((k) => {
-        if (p[k] != null && form.elements[k]) form.elements[k].value = p[k];
-      });
-      $('#form-title').textContent = `Edit product #${p.id}`;
-      if (photoData) {
-        $('#photo-preview').src = photoData;
-        $('#photo-preview').hidden = false;
-      }
-      form.scrollIntoView({ behavior: 'smooth' });
-    };
+    const renIn = document.createElement('input');
+    renIn.value = c.name;
+    renIn.maxLength = 60;
+    renIn.style.width = '150px';
+    renIn.style.padding = '5px 8px';
+    renIn.style.fontSize = '13px';
+
+    const renBtn = document.createElement('button');
+    renBtn.className = 'xs';
+    renBtn.textContent = 'Rename';
+    renBtn.onclick = () => FB.renameCategoryDoc(c.id, renIn.value).then(() => notice('Category renamed.')).catch((e) => notice(FB.parseFriendlyError(e), true));
 
     const delBtn = document.createElement('button');
-    delBtn.className = 'delete sm';
+    delBtn.className = 'delete xs';
     delBtn.textContent = 'Remove';
-    delBtn.onclick = async () => {
-      try {
-        await FB.removeProductDoc(p.id, p.n);
-        notice('Product removed from catalog.');
-      } catch (e) {
-        notice(FB.parseFriendlyError(e), true);
-      }
-    };
+    delBtn.onclick = () => FB.deleteCategoryDoc(c.id, c.name).then(() => notice('Category removed.')).catch((e) => notice(FB.parseFriendlyError(e), true));
 
-    row.append(info, stockBadge, plus5, plus10, editBtn, delBtn);
+    row.append(label, up, down, renIn, renBtn, delBtn);
     box.append(row);
   });
 }
 
 function renderOrders() {
-  renderChips($('#orders-filter'), ['All', 'Placed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'], orderFilter, (opt) => {
-    orderFilter = opt;
-    renderOrders();
-  });
-
+  renderChips($('#orders-filter'), ['All', 'Placed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'], orderFilter, (opt) => { orderFilter = opt; renderOrders(); });
   const box = $('#orders');
   box.replaceChildren();
   const term = orderSearch.trim().toLowerCase();
@@ -787,144 +1499,90 @@ function renderOrders() {
     if (!term) return true;
     return [o.id, o.customerName, o.customerEmail, o.customerPhone, o.address].join(' ').toLowerCase().includes(term);
   });
-
-  if (!filtered.length) {
-    box.textContent = orders.length ? 'No orders match the current filter.' : 'No orders yet.';
-    return;
-  }
-
+  if (!filtered.length) { box.textContent = orders.length ? 'No orders match the current filter.' : 'No orders yet.'; return; }
   filtered.forEach((o) => {
-    const row = document.createElement('div');
-    row.className = 'row';
-    const info = document.createElement('span');
-    info.className = 'grow';
-    const title = document.createElement('strong');
-    title.textContent = `${o.id} · ${R(o.total)}`;
-    const sub = document.createElement('div');
-    sub.className = 'note';
+    const row = document.createElement('div'); row.className = 'row';
+    const info = document.createElement('span'); info.className = 'grow';
+    const title = document.createElement('strong'); title.textContent = `${o.id} · ${R(o.total)}`;
+    const sub = document.createElement('div'); sub.className = 'note';
     sub.textContent = `${o.customerName} (${o.customerEmail}${o.customerPhone ? ' · ' + o.customerPhone : ''}) · ${String(o.paymentMethod || '').toUpperCase()} (${o.paymentStatus || ''}) · ${formatTs(o.createdAt)}`;
-    const itemsLine = document.createElement('div');
-    itemsLine.className = 'items-mini';
+    const itemsLine = document.createElement('div'); itemsLine.className = 'items-mini';
     itemsLine.textContent = 'Items: ' + (o.items || []).map((i) => `${i.n || '#' + i.id} · ${i.size} ×${i.qty} (${R(i.price)})`).join(', ');
-    const addr = document.createElement('div');
-    addr.className = 'note';
-    addr.textContent = `Ship to: ${o.address || ''}`;
+    const addr = document.createElement('div'); addr.className = 'note'; addr.textContent = `Ship to: ${o.address || ''}`;
     info.append(title, sub, itemsLine, addr);
 
     const sel = document.createElement('select');
     ['Placed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'].forEach((s) => sel.add(new Option(s, s)));
     sel.value = o.status;
-    sel.onchange = async () => {
-      try {
-        await FB.updateOrderStatus(o.id, sel.value);
-        notice(`Order ${o.id} updated to ${sel.value}.`);
-      } catch (e) {
-        notice(FB.parseFriendlyError(e), true);
-      }
-    };
+    sel.onchange = () => FB.updateOrderStatus(o.id, sel.value).then(() => notice(`Order ${o.id} updated to ${sel.value}.`)).catch((e) => notice(FB.parseFriendlyError(e), true));
     row.append(info, sel);
     box.append(row);
   });
 }
 
 function renderMessages() {
-  renderChips($('#messages-filter'), ['All', 'Unread', 'Read'], messageFilter, (opt) => {
-    messageFilter = opt;
-    renderMessages();
-  });
-
-  const box = $('#messages-list');
-  box.replaceChildren();
-  const filtered = messages.filter((m) => {
-    if (messageFilter === 'Unread') return m.status === 'new';
-    if (messageFilter === 'Read') return m.status === 'read';
-    return true;
-  });
-
-  if (!filtered.length) {
-    box.textContent = 'No customer messages match the filter.';
-    return;
-  }
-
+  renderChips($('#messages-filter'), ['All', 'Unread', 'Read'], messageFilter, (opt) => { messageFilter = opt; renderMessages(); });
+  const box = $('#messages-list'); box.replaceChildren();
+  const filtered = messages.filter((m) => messageFilter === 'Unread' ? m.status === 'new' : messageFilter === 'Read' ? m.status === 'read' : true);
+  if (!filtered.length) { box.textContent = 'No customer messages match the filter.'; return; }
   filtered.forEach((m) => {
-    const row = document.createElement('div');
-    row.className = 'row';
-    const info = document.createElement('span');
-    info.className = 'grow';
-    const title = document.createElement('strong');
-    title.textContent = `${m.name} (${m.email})`;
-    const body = document.createElement('div');
-    body.textContent = m.message;
-    const sub = document.createElement('div');
-    sub.className = 'note';
-    sub.textContent = formatTs(m.createdAt);
+    const row = document.createElement('div'); row.className = 'row';
+    const info = document.createElement('span'); info.className = 'grow';
+    const title = document.createElement('strong'); title.textContent = `${m.name} (${m.email})`;
+    const body = document.createElement('div'); body.textContent = m.message;
+    const sub = document.createElement('div'); sub.className = 'note'; sub.textContent = formatTs(m.createdAt);
     info.append(title, body, sub);
-
-    const badge = document.createElement('span');
-    badge.className = 'badge ' + (m.status === 'new' ? 'warn' : 'ok');
-    badge.textContent = m.status;
+    const badge = document.createElement('span'); badge.className = 'badge ' + (m.status === 'new' ? 'warn' : 'ok'); badge.textContent = m.status;
     row.append(info, badge);
-
     if (m.status === 'new') {
-      const btn = document.createElement('button');
-      btn.className = 'sm';
-      btn.textContent = 'Mark read';
-      btn.onclick = async () => {
-        try {
-          await FB.markMessageRead(m.id);
-          notice('Message marked read.');
-        } catch (e) {
-          notice(FB.parseFriendlyError(e), true);
-        }
-      };
+      const btn = document.createElement('button'); btn.className = 'sm'; btn.textContent = 'Mark read';
+      btn.onclick = () => FB.markMessageRead(m.id).then(() => notice('Message marked read.')).catch((e) => notice(FB.parseFriendlyError(e), true));
       row.append(btn);
     }
-
-    const delBtn = document.createElement('button');
-    delBtn.className = 'delete sm';
-    delBtn.textContent = 'Delete';
-    delBtn.onclick = async () => {
-      try {
-        await FB.deleteMessageDoc(m.id);
-        notice('Message deleted.');
-      } catch (e) {
-        notice(FB.parseFriendlyError(e), true);
-      }
-    };
+    const delBtn = document.createElement('button'); delBtn.className = 'delete sm'; delBtn.textContent = 'Delete';
+    delBtn.onclick = () => FB.deleteMessageDoc(m.id).then(() => notice('Message deleted.')).catch((e) => notice(FB.parseFriendlyError(e), true));
     row.append(delBtn);
     box.append(row);
   });
 }
 
-function renderConfig() {
+function updateAnnPreview() {
   const cf = $('#config-form');
-  ['couponCode', 'couponPercent', 'freeShippingMin', 'shippingFee', 'codFee', 'lowStockThreshold'].forEach((k) => {
-    if (cf.elements[k]) cf.elements[k].value = storeConfig[k] ?? FB.DEFAULT_CONFIG[k];
-  });
+  const on = cf.elements.announcementEnabled.checked;
+  const txt = cf.elements.announcementText.value.trim();
+  const pv = $('#ann-preview');
+  pv.hidden = !(on && txt);
+  pv.textContent = txt;
 }
 
+function renderConfig() {
+  const cf = $('#config-form');
+  ['couponCode', 'couponPercent', 'freeShippingMin', 'shippingFee', 'codFee', 'lowStockThreshold', 'globalMaxPerOrder', 'homepageBestsellerLimit', 'announcementText', 'closedMessage', 'promoLeftTitle', 'promoLeftSub', 'promoRightTitle', 'promoRightSub', 'instagramUrl', 'supportEmail', 'supportPhone', 'returnsPolicy'].forEach((k) => {
+    if (cf.elements[k]) cf.elements[k].value = storeConfig[k] ?? FB.DEFAULT_CONFIG[k] ?? '';
+  });
+  cf.elements.announcementEnabled.checked = Boolean(storeConfig.announcementEnabled);
+  cf.elements.storeOpen.checked = storeConfig.storeOpen !== false;
+  cf.elements.showInstagramBanner.checked = storeConfig.showInstagramBanner !== false;
+  updateAnnPreview();
+}
+$('#config-form').elements.announcementEnabled.addEventListener('change', updateAnnPreview);
+$('#ann-text-in').addEventListener('input', updateAnnPreview);
+
 function renderAudit() {
-  const box = $('#audit-list');
-  box.replaceChildren();
-  if (!auditLogs.length) {
-    box.textContent = 'No admin activity logged yet.';
-    return;
-  }
+  const box = $('#audit-list'); box.replaceChildren();
+  if (!auditLogs.length) { box.textContent = 'No admin activity logged yet.'; return; }
   auditLogs.forEach((a) => {
-    const row = document.createElement('div');
-    row.className = 'row';
-    const info = document.createElement('span');
-    info.className = 'grow';
-    const title = document.createElement('strong');
-    title.textContent = a.action;
-    const sub = document.createElement('div');
-    sub.className = 'note';
-    sub.textContent = `${a.details || ''} · ${a.actorEmail || ''} · ${formatTs(a.createdAt)}`;
+    const row = document.createElement('div'); row.className = 'row';
+    const info = document.createElement('span'); info.className = 'grow';
+    const title = document.createElement('strong'); title.textContent = a.action;
+    const sub = document.createElement('div'); sub.className = 'note'; sub.textContent = `${a.details || ''} · ${a.actorEmail || ''} · ${formatTs(a.createdAt)}`;
     info.append(title, sub);
     row.append(info);
     box.append(row);
   });
 }
+
+// ---------- Form & Toolbar Listeners ----------
 
 async function runSeed(btn) {
   btn.disabled = true;
@@ -934,11 +1592,8 @@ async function runSeed(btn) {
     const [catProds, catNames] = await Promise.all([prodRes.json(), catRes.json()]);
     const result = await FB.seedInitialCatalog(catProds, catNames);
     notice(`Seeded ${result.products} products and ${result.categories} categories into Firebase.`);
-  } catch (e) {
-    notice(FB.parseFriendlyError(e), true);
-  } finally {
-    btn.disabled = false;
-  }
+  } catch (e) { notice(FB.parseFriendlyError(e), true); }
+  finally { btn.disabled = false; }
 }
 
 $('#seed-btn').onclick = () => runSeed($('#seed-btn'));
@@ -948,6 +1603,15 @@ $('#reset-btn').onclick = resetProductForm;
 $('#users-search').oninput = (e) => { userSearch = e.target.value; renderUsers(); };
 $('#orders-search').oninput = (e) => { orderSearch = e.target.value; renderOrders(); };
 $('#products-search').oninput = (e) => { productSearch = e.target.value; renderProducts(); };
+$('#products-cat-filter').onchange = (e) => { productCatFilter = e.target.value; renderProducts(); };
+$('#products-sort').onchange = (e) => { productSort = e.target.value; renderProducts(); };
+
+$('#export-products-btn').onclick = () => {
+  const rows = products.filter((p) => !p.del).map((p) => [
+    p.id, p.sku || '', p.n, p.cat, p.coll, p.p, p.m, discPct(p.p, p.m) + '%', p.stock, p.maxPerOrder || 0, p.offerLimit || 0, p.offerUntil || '', p.offerLabel || '', p.tag || '', p.visible === false ? 'Hidden' : 'Live', p.featured ? 'Yes' : 'No', (p.sizes || []).join(' ')
+  ]);
+  downloadCsv('vom-products.csv', ['ID', 'SKU', 'Name', 'Category', 'Collection', 'Price', 'MRP', 'Discount', 'Stock', 'MaxPerOrder', 'OfferLimit', 'OfferUntil', 'OfferLabel', 'Tag', 'Status', 'Featured', 'Sizes'], rows);
+};
 
 $('#export-users-btn').onclick = () => {
   const rows = users.map((u) => {
@@ -961,16 +1625,8 @@ $('#export-users-btn').onclick = () => {
 
 $('#export-orders-btn').onclick = () => {
   const rows = orders.map((o) => [
-    o.id,
-    o.status,
-    o.customerName,
-    o.customerEmail,
-    o.customerPhone || '',
-    o.address || '',
-    o.paymentMethod,
-    o.total,
-    (o.items || []).map((i) => `${i.n || '#' + i.id} (${i.size}) x${i.qty}`).join('; '),
-    formatTs(o.createdAt)
+    o.id, o.status, o.customerName, o.customerEmail, o.customerPhone || '', o.address || '', o.paymentMethod, o.total,
+    (o.items || []).map((i) => `${i.n || '#' + i.id} (${i.size}) x${i.qty}`).join('; '), formatTs(o.createdAt)
   ]);
   downloadCsv('vom-orders.csv', ['Order ID', 'Status', 'Customer', 'Email', 'Phone', 'Address', 'Payment', 'Total (INR)', 'Items', 'Date'], rows);
 };
@@ -980,8 +1636,11 @@ form.elements.photo.onchange = async () => {
   if (!file) return;
   try {
     photoData = await FB.compressImageFile(file);
+    $('#photo-url-input').value = '';
     $('#photo-preview').src = photoData;
     $('#photo-preview').hidden = false;
+    $('#clear-photo-btn').hidden = false;
+    updateCardPreview();
     notice('Image compressed and ready to save.');
   } catch (e) {
     photoData = '';
@@ -990,69 +1649,90 @@ form.elements.photo.onchange = async () => {
   }
 };
 
-form.onsubmit = async (e) => {
-  e.preventDefault();
+$('#photo-url-input').oninput = (e) => {
+  const u = e.target.value.trim();
+  if (/^https:\/\//.test(u)) {
+    photoData = u;
+    $('#photo-preview').src = photoData;
+    $('#photo-preview').hidden = false;
+    $('#clear-photo-btn').hidden = false;
+  } else if (!u && !form.elements.photo.files.length) {
+    photoData = '';
+    $('#photo-preview').hidden = true;
+    $('#clear-photo-btn').hidden = true;
+  }
+  updateCardPreview();
+};
+
+$('#clear-photo-btn').onclick = () => {
+  photoData = '';
+  form.elements.photo.value = '';
+  $('#photo-url-input').value = '';
+  $('#photo-preview').hidden = true;
+  $('#clear-photo-btn').hidden = true;
+  updateCardPreview();
+};
+
+async function submitProduct(forceHidden = false) {
   const data = Object.fromEntries(new FormData(form));
   delete data.photo;
   data.photo = photoData;
+  data.sizes = selectedSizes;
+  data.visible = forceHidden ? false : form.elements.visible.checked;
+  data.featured = form.elements.featured.checked;
   try {
-    await FB.saveProductDoc(data, editingId);
+    const id = await FB.saveProductDoc(data, editingId);
     resetProductForm();
-    notice('Product saved to Firebase.');
+    notice(forceHidden ? `Product #${id} saved as hidden draft.` : `Product #${id} saved live to Firebase!`);
   } catch (err) {
     notice(FB.parseFriendlyError(err), true);
   }
+}
+
+form.onsubmit = (e) => { e.preventDefault(); submitProduct(false); };
+$('#save-draft-btn').onclick = () => {
+  if (!form.reportValidity()) return;
+  submitProduct(true);
 };
 
 $('#category-form').onsubmit = async (e) => {
   e.preventDefault();
   const name = new FormData(e.target).get('name');
-  try {
-    await FB.saveCategoryDoc(name, categories.length);
-    e.target.reset();
-    notice('Category saved to Firebase.');
-  } catch (err) {
-    notice(FB.parseFriendlyError(err), true);
-  }
+  try { await FB.saveCategoryDoc(name, categories.length); e.target.reset(); notice('Category saved to Firebase.'); }
+  catch (err) { notice(FB.parseFriendlyError(err), true); }
 };
 
 $('#config-form').onsubmit = async (e) => {
   e.preventDefault();
-  const data = Object.fromEntries(new FormData(e.target));
-  try {
-    await FB.saveStoreConfig({ ...data, seeded: products.some((p) => !p.del) });
-    notice('Store settings saved to Firebase.');
-  } catch (err) {
-    notice(FB.parseFriendlyError(err), true);
-  }
+  const cf = e.target;
+  const data = Object.fromEntries(new FormData(cf));
+  data.announcementEnabled = cf.elements.announcementEnabled.checked;
+  data.storeOpen = cf.elements.storeOpen.checked;
+  data.showInstagramBanner = cf.elements.showInstagramBanner.checked;
+  data.seeded = products.some((p) => !p.del);
+  try { await FB.saveStoreConfig(data); notice('All storefront customizations saved live to Firebase!'); }
+  catch (err) { notice(FB.parseFriendlyError(err), true); }
 };
+
+// ---------- Auth Gate ----------
 
 $('#admin-email-form').onsubmit = async (e) => {
   e.preventDefault();
   const btn = $('#admin-email-btn');
   if (btn.disabled) return;
   btn.disabled = true;
-  const v = Object.fromEntries(new FormData(e.target));
-  try {
-    await FB.signInWithEmail(v);
-  } catch (err) {
-    notice(FB.parseFriendlyError(err), true);
-  } finally {
-    btn.disabled = false;
-  }
+  try { await FB.signInWithEmail(Object.fromEntries(new FormData(e.target))); }
+  catch (err) { notice(FB.parseFriendlyError(err), true); }
+  finally { btn.disabled = false; }
 };
 
 $('#signin-btn').onclick = async (e) => {
   const btn = e.currentTarget;
   if (btn.disabled) return;
   btn.disabled = true;
-  try {
-    await FB.signInWithGoogle();
-  } catch (err) {
-    notice(FB.parseFriendlyError(err), true);
-  } finally {
-    btn.disabled = false;
-  }
+  try { await FB.signInWithGoogle(); }
+  catch (err) { notice(FB.parseFriendlyError(err), true); }
+  finally { btn.disabled = false; }
 };
 
 $('#signout-btn').onclick = async () => {
@@ -1064,7 +1744,7 @@ $('#signout-btn').onclick = async () => {
 function startAdminSubscriptions(uid) {
   clearSubs();
   unsubs.push(
-    FB.subscribeCategories((rows) => { categories = rows; renderCategories(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
+    FB.subscribeCategories((rows) => { categories = rows; renderCategories(); renderProducts(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
     FB.subscribeProducts((rows) => { products = rows; renderProducts(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
     FB.subscribeConfig((cfg) => { storeConfig = cfg; renderConfig(); renderProducts(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
     FB.subscribeOrders(uid, true, (rows) => { orders = rows; renderOrders(); renderUsers(); renderKPIs(); }, (e) => notice(FB.parseFriendlyError(e), true)),
@@ -1074,6 +1754,9 @@ function startAdminSubscriptions(uid) {
     FB.subscribeAudit((rows) => { auditLogs = rows; renderAudit(); }, (e) => notice(FB.parseFriendlyError(e), true))
   );
 }
+
+renderFormSizes();
+updatePriceCalc(false);
 
 FB.onAuth(async (user) => {
   clearSubs();
@@ -1085,7 +1768,7 @@ FB.onAuth(async (user) => {
     $('#gate-forms').hidden = false;
     $('#gate-denied-actions').hidden = true;
     $('#admin-app').hidden = true;
-    $('#gate-note').textContent = 'Sign in with your verified admin account to view all customers, orders, products, messages, and store settings.';
+    $('#gate-note').textContent = 'Sign in with your verified admin account to manage products, discounts, limits, orders, customers, and storefront customizations.';
     return;
   }
   $('#auth-user').textContent = user.email || '';

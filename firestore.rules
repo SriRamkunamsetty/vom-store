@@ -58,7 +58,7 @@ service cloud.firestore {
 
     function isValidProduct(data) {
       return data.keys().hasAll(['id', 'n', 'cat', 'coll', 'p', 'm', 'stock', 'tag', 'c', 'a', 'img', 'del', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['id', 'n', 'desc', 'cat', 'coll', 'p', 'm', 'stock', 'offerLimit', 'offerUntil', 'tag', 'c', 'a', 'img', 'photo', 'del', 'lastOrderId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'n', 'desc', 'cat', 'coll', 'p', 'm', 'stock', 'offerLimit', 'offerUntil', 'offerLabel', 'maxPerOrder', 'sku', 'sizes', 'featured', 'visible', 'tag', 'c', 'a', 'img', 'photo', 'del', 'lastOrderId', 'createdAt', 'updatedAt']) &&
         data.id is int && data.id >= 1 && data.id <= 1000000 &&
         isBoundedString(data.n, 1, 120) &&
         (!('desc' in data) || isBoundedString(data.desc, 0, 2000)) &&
@@ -69,7 +69,13 @@ service cloud.firestore {
         data.stock is int && data.stock >= 0 && data.stock <= 100000 &&
         (!('offerLimit' in data) || (data.offerLimit is int && data.offerLimit >= 0 && data.offerLimit <= 1000)) &&
         (!('offerUntil' in data) || (isBoundedString(data.offerUntil, 0, 10) && data.offerUntil.matches('^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))) &&
-        data.tag is string && data.tag in ['', 'New', 'Best'] &&
+        (!('offerLabel' in data) || isBoundedString(data.offerLabel, 0, 40)) &&
+        (!('maxPerOrder' in data) || (data.maxPerOrder is int && data.maxPerOrder >= 0 && data.maxPerOrder <= 100)) &&
+        (!('sku' in data) || isBoundedString(data.sku, 0, 40)) &&
+        (!('sizes' in data) || (data.sizes is list && data.sizes.size() <= 10 && (data.sizes.size() == 0 || isBoundedString(data.sizes[0], 1, 8)))) &&
+        (!('featured' in data) || data.featured is bool) &&
+        (!('visible' in data) || data.visible is bool) &&
+        data.tag is string && data.tag in ['', 'New', 'Best', 'Sale', 'Limited', 'Trending'] &&
         isBoundedString(data.c, 1, 20) &&
         isBoundedString(data.a, 1, 20) &&
         data.img is list && data.img.size() <= 8 &&
@@ -83,7 +89,7 @@ service cloud.firestore {
 
     function isValidStoreConfig(data) {
       return data.keys().hasAll(['lowStockThreshold', 'seeded', 'couponCode', 'couponPercent', 'freeShippingMin', 'shippingFee', 'codFee', 'updatedAt']) &&
-        data.keys().hasOnly(['lowStockThreshold', 'seeded', 'couponCode', 'couponPercent', 'freeShippingMin', 'shippingFee', 'codFee', 'updatedAt']) &&
+        data.keys().hasOnly(['lowStockThreshold', 'seeded', 'couponCode', 'couponPercent', 'freeShippingMin', 'shippingFee', 'codFee', 'announcementEnabled', 'announcementText', 'storeOpen', 'closedMessage', 'globalMaxPerOrder', 'homepageBestsellerLimit', 'promoLeftTitle', 'promoLeftSub', 'promoRightTitle', 'promoRightSub', 'showInstagramBanner', 'instagramUrl', 'supportEmail', 'supportPhone', 'returnsPolicy', 'updatedAt']) &&
         data.lowStockThreshold is int && data.lowStockThreshold >= 1 && data.lowStockThreshold <= 100 &&
         data.seeded is bool &&
         isBoundedString(data.couponCode, 0, 20) &&
@@ -91,6 +97,21 @@ service cloud.firestore {
         isNonNegNumber(data.freeShippingMin, 10000) &&
         isNonNegNumber(data.shippingFee, 1000) &&
         isNonNegNumber(data.codFee, 500) &&
+        (!('announcementEnabled' in data) || data.announcementEnabled is bool) &&
+        (!('announcementText' in data) || isBoundedString(data.announcementText, 0, 160)) &&
+        (!('storeOpen' in data) || data.storeOpen is bool) &&
+        (!('closedMessage' in data) || isBoundedString(data.closedMessage, 0, 200)) &&
+        (!('globalMaxPerOrder' in data) || (data.globalMaxPerOrder is int && data.globalMaxPerOrder >= 0 && data.globalMaxPerOrder <= 50)) &&
+        (!('homepageBestsellerLimit' in data) || (data.homepageBestsellerLimit is int && data.homepageBestsellerLimit >= 4 && data.homepageBestsellerLimit <= 24)) &&
+        (!('promoLeftTitle' in data) || isBoundedString(data.promoLeftTitle, 0, 80)) &&
+        (!('promoLeftSub' in data) || isBoundedString(data.promoLeftSub, 0, 140)) &&
+        (!('promoRightTitle' in data) || isBoundedString(data.promoRightTitle, 0, 80)) &&
+        (!('promoRightSub' in data) || isBoundedString(data.promoRightSub, 0, 140)) &&
+        (!('showInstagramBanner' in data) || data.showInstagramBanner is bool) &&
+        (!('instagramUrl' in data) || (isBoundedString(data.instagramUrl, 0, 240) && (data.instagramUrl == '' || data.instagramUrl.matches('^https://.*')))) &&
+        (!('supportEmail' in data) || isBoundedString(data.supportEmail, 0, 160)) &&
+        (!('supportPhone' in data) || isBoundedString(data.supportPhone, 0, 20)) &&
+        (!('returnsPolicy' in data) || isBoundedString(data.returnsPolicy, 0, 200)) &&
         data.updatedAt is timestamp;
     }
 
@@ -229,7 +250,7 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
           (isAdmin() &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['n', 'desc', 'cat', 'coll', 'p', 'm', 'stock', 'offerLimit', 'offerUntil', 'tag', 'c', 'a', 'img', 'photo', 'del', 'lastOrderId', 'updatedAt'])) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['n', 'desc', 'cat', 'coll', 'p', 'm', 'stock', 'offerLimit', 'offerUntil', 'offerLabel', 'maxPerOrder', 'sku', 'sizes', 'featured', 'visible', 'tag', 'c', 'a', 'img', 'photo', 'del', 'lastOrderId', 'updatedAt'])) ||
           (incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'lastOrderId', 'updatedAt']) &&
             incoming().stock < existing().stock &&
             incoming().stock >= 0 &&
@@ -250,7 +271,7 @@ service cloud.firestore {
         incoming().updatedAt == request.time;
       allow update: if isAdmin() && isValidId(configId) && isValidStoreConfig(incoming()) &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['lowStockThreshold', 'seeded', 'couponCode', 'couponPercent', 'freeShippingMin', 'shippingFee', 'codFee', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['lowStockThreshold', 'seeded', 'couponCode', 'couponPercent', 'freeShippingMin', 'shippingFee', 'codFee', 'announcementEnabled', 'announcementText', 'storeOpen', 'closedMessage', 'globalMaxPerOrder', 'homepageBestsellerLimit', 'promoLeftTitle', 'promoLeftSub', 'promoRightTitle', 'promoRightSub', 'showInstagramBanner', 'instagramUrl', 'supportEmail', 'supportPhone', 'returnsPolicy', 'updatedAt']);
       allow delete: if false;
     }
 

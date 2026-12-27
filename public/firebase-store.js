@@ -41,6 +41,10 @@ export const OperationType = Object.freeze({
   WRITE: 'write'
 });
 
+export const ALLOWED_TAGS = Object.freeze(['', 'New', 'Best', 'Sale', 'Limited', 'Trending']);
+export const ALL_SIZE_OPTIONS = Object.freeze(['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '5XL', 'Free']);
+export const DEFAULT_SIZES = Object.freeze(['S', 'M', 'L', 'XL', 'XXL', '3XL', '5XL']);
+
 export const DEFAULT_CONFIG = Object.freeze({
   lowStockThreshold: 10,
   seeded: false,
@@ -48,8 +52,59 @@ export const DEFAULT_CONFIG = Object.freeze({
   couponPercent: 10,
   freeShippingMin: 999,
   shippingFee: 79,
-  codFee: 49
+  codFee: 49,
+  announcementEnabled: false,
+  announcementText: '',
+  storeOpen: true,
+  closedMessage: 'We are currently updating the store. Orders will resume shortly.',
+  globalMaxPerOrder: 0,
+  homepageBestsellerLimit: 8,
+  promoLeftTitle: 'Flat 40% off on Marvel tees',
+  promoLeftSub: 'Use code VOM10 for 10% more at checkout.',
+  promoRightTitle: 'New arrivals every Friday',
+  promoRightSub: 'Hoodies, sweatshirts and fresh drops.',
+  showInstagramBanner: true,
+  instagramUrl: 'https://www.instagram.com/vom_vault_of_men?fqnt=eHB6MGJ2bzdzOXRy',
+  supportEmail: '',
+  supportPhone: '',
+  returnsPolicy: '7-day easy returns, unworn with tags.'
 });
+
+export function getEffectivePrice(prod, today = new Date().toISOString().slice(0, 10)) {
+  if (!prod) return 0;
+  return prod.offerUntil && prod.offerUntil < today ? Number(prod.m) : Number(prod.p);
+}
+
+export function getEffectiveMaxQty(prod, config = DEFAULT_CONFIG, today = new Date().toISOString().slice(0, 10)) {
+  if (!prod) return 0;
+  const stock = Math.max(0, Math.floor(Number(prod.stock ?? 0)));
+  let cap = stock;
+  const pMax = Math.floor(Number(prod.maxPerOrder || 0));
+  if (pMax > 0) cap = Math.min(cap, pMax);
+  const gMax = Math.floor(Number(config?.globalMaxPerOrder || 0));
+  if (gMax > 0) cap = Math.min(cap, gMax);
+  const effPrice = getEffectivePrice(prod, today);
+  const oLimit = Math.floor(Number(prod.offerLimit || 0));
+  if (oLimit > 0 && effPrice < Number(prod.m)) cap = Math.min(cap, oLimit);
+  return Math.max(0, cap);
+}
+
+function sanitizeSizes(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const s of raw) {
+    const clean = clampStr(s, 8);
+    if (clean && !out.includes(clean)) out.push(clean);
+    if (out.length >= 10) break;
+  }
+  return out;
+}
+
+function sanitizeHexColor(val, fallback) {
+  const s = clampStr(val, 20);
+  if (/^#[0-9a-fA-F]{3,8}$/.test(s)) return s;
+  return fallback;
+}
 
 let appInstance = null;
 let dbInstance = null;
@@ -58,6 +113,7 @@ let googleProvider = null;
 let initPromise = null;
 let activeSignInPromise = null;
 let firebaseConfig = null;
+const profileInFlight = new Map();
 
 function sanitizeId(raw, fallback = 'id') {
   const cleaned = String(raw ?? '').replace(/[^a-zA-Z0-9_\-]/g, '-').slice(0, 128);
@@ -298,27 +354,39 @@ export async function ensureUserProfile(user, extras = {}) {
   if (!user) return null;
   await initFirebase();
   const uid = sanitizeId(user.uid);
+  if (profileInFlight.has(uid)) return profileInFlight.get(uid);
   const path = `users/${uid}`;
   const ref = doc(dbInstance, 'users', uid);
-  try {
-    const snap = await getDoc(ref);
-    if (!snap.exists()) {
-      const payload = {
-        uid,
-        name: clampStr(extras.name || user.displayName || user.email?.split('@')[0] || 'Customer', 120),
-        email: clampStr(user.email || '', 160),
-        phone: clampStr(extras.phone || user.phoneNumber || '', 20),
-        photoURL: clampStr(user.photoURL || '', 500),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      };
-      await setDoc(ref, payload);
-      return payload;
+  const task = (async () => {
+    try {
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        const payload = {
+          uid,
+          name: clampStr(extras.name || user.displayName || user.email?.split('@')[0] || 'Customer', 120),
+          email: clampStr(user.email || '', 160),
+          phone: clampStr(extras.phone || user.phoneNumber || '', 20),
+          photoURL: clampStr(user.photoURL || '', 500),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        };
+        await setDoc(ref, payload);
+        return payload;
+      }
+      return { id: snap.id, ...snap.data() };
+    } catch (error) {
+      // If a concurrent session created the profile between getDoc and setDoc, read the winner cleanly.
+      const recheck = await getDoc(ref).catch(() => null);
+      if (recheck && recheck.exists()) {
+        return { id: recheck.id, ...recheck.data() };
+      }
+      handleFirestoreError(error, OperationType.WRITE, path);
+    } finally {
+      profileInFlight.delete(uid);
     }
-    return { id: snap.id, ...snap.data() };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
-  }
+  })();
+  profileInFlight.set(uid, task);
+  return task;
 }
 
 export async function updateUserProfile(uid, { name, phone }) {
@@ -723,6 +791,8 @@ export async function setWishlistItem(uid, productId, active) {
   try {
     const ref = doc(dbInstance, 'users', safeUid, 'wishlist', id);
     if (active) {
+      const existing = await getDoc(ref);
+      if (existing.exists()) return;
       await setDoc(ref, {
         productId: Math.floor(Number(productId)),
         createdAt: serverTimestamp()
@@ -740,30 +810,50 @@ export async function mergeLocalCartAndWish(uid, localCart = [], localWish = [])
   const safeUid = sanitizeId(uid);
   if ((!localCart || !localCart.length) && (!localWish || !localWish.length)) return;
   try {
+    const [cartSnap, wishSnap] = await Promise.all([
+      getDocs(query(collection(dbInstance, 'users', safeUid, 'cart'), limit(100))),
+      getDocs(query(collection(dbInstance, 'users', safeUid, 'wishlist'), limit(100)))
+    ]);
+    const existingCartKeys = new Set(cartSnap.docs.map((d) => d.id));
+    const existingWishIds = new Set(wishSnap.docs.map((d) => d.id));
+
     const batch = writeBatch(dbInstance);
+    let writeCount = 0;
+
     for (const item of localCart.slice(0, 50)) {
       const pid = Math.floor(Number(item.id));
       const qty = Math.min(50, Math.max(1, Math.floor(Number(item.qty) || 1)));
       if (!Number.isInteger(pid) || pid < 1) continue;
       const key = cartKeyFor(pid, item.size);
+      if (existingCartKeys.has(key)) continue;
+      existingCartKeys.add(key);
       batch.set(doc(dbInstance, 'users', safeUid, 'cart', key), {
         productId: pid,
         size: clampStr(item.size || 'L', 8).toUpperCase(),
         qty,
         updatedAt: serverTimestamp()
       });
+      writeCount += 1;
     }
+
     for (const wid of localWish.slice(0, 50)) {
       const pid = Math.floor(Number(wid));
       if (!Number.isInteger(pid) || pid < 1) continue;
-      batch.set(doc(dbInstance, 'users', safeUid, 'wishlist', String(pid)), {
+      const key = String(pid);
+      if (existingWishIds.has(key)) continue;
+      existingWishIds.add(key);
+      batch.set(doc(dbInstance, 'users', safeUid, 'wishlist', key), {
         productId: pid,
         createdAt: serverTimestamp()
       });
+      writeCount += 1;
     }
-    await batch.commit();
+
+    if (writeCount > 0) {
+      await batch.commit();
+    }
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `users/${safeUid}`);
+    handleFirestoreError(error, OperationType.WRITE, `users/${safeUid}/cart-wishlist-merge`);
   }
 }
 
@@ -856,21 +946,32 @@ export async function savePreferences(uid, prefs) {
 // ---------- Atomic Order Placement ----------
 
 export function computeOrderTotals({ items, productsById, couponCode = '', paymentMethod = 'upi', config = DEFAULT_CONFIG }) {
+  if (config && config.storeOpen === false) {
+    throw new Error(config.closedMessage || 'Orders are temporarily paused by the store admin.');
+  }
   const today = new Date().toISOString().slice(0, 10);
   const counts = new Map();
   let subtotal = 0;
   const lineItems = [];
+  const globalMax = Math.floor(Number(config?.globalMaxPerOrder || 0));
 
   for (const item of items) {
     const pid = Math.floor(Number(item.id));
     const qty = Math.floor(Number(item.qty));
     const prod = productsById.get(pid);
-    if (!prod || prod.del) throw new Error('One of the items in your cart is no longer available.');
+    if (!prod || prod.del || prod.visible === false) throw new Error('One of the items in your cart is no longer available.');
     if (!Number.isInteger(qty) || qty < 1) throw new Error('Invalid item quantity.');
-    const effectivePrice = prod.offerUntil && prod.offerUntil < today ? Number(prod.m) : Number(prod.p);
+    const effectivePrice = getEffectivePrice(prod, today);
     const totalQty = (counts.get(pid) || 0) + qty;
     if (totalQty > Number(prod.stock)) {
       throw new Error(`Only ${prod.stock} left for ${prod.n}.`);
+    }
+    const maxPerOrder = Math.floor(Number(prod.maxPerOrder || 0));
+    if (maxPerOrder > 0 && totalQty > maxPerOrder) {
+      throw new Error(`Maximum ${maxPerOrder} unit${maxPerOrder === 1 ? '' : 's'} per order allowed for ${prod.n}.`);
+    }
+    if (globalMax > 0 && totalQty > globalMax) {
+      throw new Error(`Store limit of ${globalMax} unit${globalMax === 1 ? '' : 's'} per item reached for ${prod.n}.`);
     }
     if (Number(prod.offerLimit) > 0 && effectivePrice < Number(prod.m) && totalQty > Number(prod.offerLimit)) {
       throw new Error(`Offer limit of ${prod.offerLimit} reached for ${prod.n}.`);
@@ -1129,6 +1230,40 @@ export async function saveCategoryDoc(name, order = 0) {
   }
 }
 
+export async function renameCategoryDoc(catId, newName) {
+  await initFirebase();
+  const safeId = sanitizeId(catId);
+  const cleanName = clampStr(newName, 60);
+  if (!cleanName) throw new Error('Enter a valid category name.');
+  try {
+    await updateDoc(doc(dbInstance, 'categories', safeId), {
+      name: cleanName,
+      updatedAt: serverTimestamp()
+    });
+    await logAudit('Category renamed', `${safeId} -> ${cleanName}`);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `categories/${safeId}`);
+  }
+}
+
+export async function reorderCategories(orderedList) {
+  await initFirebase();
+  if (!Array.isArray(orderedList) || !orderedList.length) return;
+  try {
+    const batch = writeBatch(dbInstance);
+    orderedList.forEach((cat, idx) => {
+      batch.update(doc(dbInstance, 'categories', sanitizeId(cat.id)), {
+        order: Math.min(1000, idx),
+        updatedAt: serverTimestamp()
+      });
+    });
+    await batch.commit();
+    await logAudit('Categories reordered', `${orderedList.length} categories`);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, 'categories');
+  }
+}
+
 export async function deleteCategoryDoc(catId, catName = '') {
   await initFirebase();
   const safeId = sanitizeId(catId);
@@ -1151,15 +1286,29 @@ export async function saveProductDoc(input, existingId = null) {
   const stock = Math.floor(Number(input.stock));
   const offerLimit = Math.floor(Number(input.offerLimit || 0));
   const offerUntil = clampStr(input.offerUntil || '', 10);
-  const tag = ['', 'New', 'Best'].includes(input.tag) ? input.tag : '';
+  const offerLabel = clampStr(input.offerLabel || '', 40);
+  const maxPerOrder = Math.floor(Number(input.maxPerOrder || 0));
+  const sku = clampStr(input.sku || '', 40);
+  const sizes = sanitizeSizes(input.sizes);
+  const featured = Boolean(input.featured);
+  const visible = input.visible !== false && input.visible !== 'false';
+  const tag = ALLOWED_TAGS.includes(input.tag) ? input.tag : '';
+  const c = sanitizeHexColor(input.c, '#151515');
+  const a = sanitizeHexColor(input.a, '#d4a23a');
   const photo = clampStr(input.photo || '', 180000);
 
   if (!n || !cat) throw new Error('Enter a product name and category.');
   if (!Number.isFinite(p) || p <= 0 || !Number.isFinite(m) || m < p) {
-    throw new Error('Price must be positive and MRP must be greater than or equal to price.');
+    throw new Error('Selling price must be positive and MRP must be greater than or equal to selling price.');
   }
-  if (!Number.isInteger(stock) || stock < 0 || !Number.isInteger(offerLimit) || offerLimit < 0) {
-    throw new Error('Stock and offer limit must be non-negative integers.');
+  if (!Number.isInteger(stock) || stock < 0 || stock > 100000) {
+    throw new Error('Stock must be an integer between 0 and 100,000.');
+  }
+  if (!Number.isInteger(offerLimit) || offerLimit < 0 || offerLimit > 1000) {
+    throw new Error('Offer quantity limit must be between 0 and 1,000.');
+  }
+  if (!Number.isInteger(maxPerOrder) || maxPerOrder < 0 || maxPerOrder > 100) {
+    throw new Error('Max quantity per order must be between 0 and 100.');
   }
   if (offerUntil && !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(offerUntil)) {
     throw new Error('Offer end date must be YYYY-MM-DD.');
@@ -1193,12 +1342,20 @@ export async function saveProductDoc(input, existingId = null) {
         stock,
         offerLimit,
         offerUntil,
+        offerLabel,
+        maxPerOrder,
+        sku,
+        sizes,
+        featured,
+        visible,
         tag,
+        c,
+        a,
         photo,
         del: false,
         updatedAt: serverTimestamp()
       });
-      await logAudit('Product updated', `${n} (#${productId})`);
+      await logAudit('Product updated', `${n} (#${productId}) — ₹${p}/${m}`);
     } else {
       await setDoc(ref, {
         id: productId,
@@ -1211,9 +1368,15 @@ export async function saveProductDoc(input, existingId = null) {
         stock,
         offerLimit,
         offerUntil,
+        offerLabel,
+        maxPerOrder,
+        sku,
+        sizes,
+        featured,
+        visible,
         tag,
-        c: clampStr(input.c || '#151515', 20),
-        a: clampStr(input.a || '#d4a23a', 20),
+        c,
+        a,
         img: Array.isArray(input.img) ? input.img.slice(0, 8).map((k) => clampStr(k, 80)) : [],
         photo,
         del: false,
@@ -1221,12 +1384,119 @@ export async function saveProductDoc(input, existingId = null) {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
-      await logAudit('Product created', `${n} (#${productId})`);
+      await logAudit('Product created', `${n} (#${productId}) — ₹${p}/${m}`);
     }
     return productId;
   } catch (error) {
     handleFirestoreError(error, existingId ? OperationType.UPDATE : OperationType.CREATE, path);
   }
+}
+
+export async function quickUpdateProduct(productId, patch, auditDetails = '') {
+  await initFirebase();
+  const id = String(Math.floor(Number(productId)));
+  const safePatch = {};
+  if ('p' in patch) {
+    const val = Number(patch.p);
+    if (!Number.isFinite(val) || val <= 0 || val > 1000000) throw new Error('Invalid selling price.');
+    safePatch.p = val;
+  }
+  if ('m' in patch) {
+    const val = Number(patch.m);
+    if (!Number.isFinite(val) || val <= 0 || val > 1000000) throw new Error('Invalid MRP.');
+    safePatch.m = val;
+  }
+  if ('stock' in patch) {
+    const val = Math.floor(Number(patch.stock));
+    if (!Number.isInteger(val) || val < 0 || val > 100000) throw new Error('Invalid stock count.');
+    safePatch.stock = val;
+  }
+  if ('offerLimit' in patch) {
+    const val = Math.floor(Number(patch.offerLimit));
+    if (!Number.isInteger(val) || val < 0 || val > 1000) throw new Error('Invalid offer limit.');
+    safePatch.offerLimit = val;
+  }
+  if ('maxPerOrder' in patch) {
+    const val = Math.floor(Number(patch.maxPerOrder));
+    if (!Number.isInteger(val) || val < 0 || val > 100) throw new Error('Invalid max per order.');
+    safePatch.maxPerOrder = val;
+  }
+  if ('offerUntil' in patch) {
+    const s = clampStr(patch.offerUntil, 10);
+    if (s && !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s)) throw new Error('Invalid offer end date.');
+    safePatch.offerUntil = s;
+  }
+  if ('offerLabel' in patch) safePatch.offerLabel = clampStr(patch.offerLabel, 40);
+  if ('cat' in patch) safePatch.cat = clampStr(patch.cat, 60);
+  if ('coll' in patch) safePatch.coll = clampStr(patch.coll, 80);
+  if ('tag' in patch) safePatch.tag = ALLOWED_TAGS.includes(patch.tag) ? patch.tag : '';
+  if ('featured' in patch) safePatch.featured = Boolean(patch.featured);
+  if ('visible' in patch) safePatch.visible = Boolean(patch.visible);
+  if ('sizes' in patch) safePatch.sizes = sanitizeSizes(patch.sizes);
+  if ('del' in patch) safePatch.del = Boolean(patch.del);
+
+  safePatch.updatedAt = serverTimestamp();
+  try {
+    await updateDoc(doc(dbInstance, 'products', id), safePatch);
+    if (auditDetails) await logAudit('Quick update', auditDetails);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `products/${id}`);
+  }
+}
+
+export async function bulkUpdateProducts(targetProducts, buildPatch, auditAction = 'Bulk update', auditDetails = '') {
+  await initFirebase();
+  if (!Array.isArray(targetProducts) || !targetProducts.length) return 0;
+  try {
+    let count = 0;
+    for (let i = 0; i < targetProducts.length; i += 400) {
+      const slice = targetProducts.slice(i, i + 400);
+      const batch = writeBatch(dbInstance);
+      for (const prod of slice) {
+        const patch = buildPatch(prod);
+        if (!patch || !Object.keys(patch).length) continue;
+        batch.update(doc(dbInstance, 'products', String(Math.floor(Number(prod.id)))), {
+          ...patch,
+          updatedAt: serverTimestamp()
+        });
+        count += 1;
+      }
+      await batch.commit();
+    }
+    if (count > 0) {
+      await logAudit(auditAction, auditDetails || `Updated ${count} products`);
+    }
+    return count;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, 'products');
+  }
+}
+
+export async function duplicateProductDoc(prod) {
+  await initFirebase();
+  if (!prod) throw new Error('Product not found.');
+  return saveProductDoc({
+    n: `${clampStr(prod.n, 112)} (Copy)`,
+    desc: prod.desc || '',
+    cat: prod.cat,
+    coll: prod.coll || 'Minimal Essentials',
+    p: Number(prod.p),
+    m: Number(prod.m),
+    stock: Number(prod.stock ?? 0),
+    offerLimit: Number(prod.offerLimit ?? 0),
+    offerUntil: prod.offerUntil || '',
+    offerLabel: prod.offerLabel || '',
+    maxPerOrder: Number(prod.maxPerOrder ?? 0),
+    sku: prod.sku ? `${clampStr(prod.sku, 34)}-COPY` : '',
+    sizes: Array.isArray(prod.sizes) ? prod.sizes : [],
+    featured: false,
+    visible: false,
+    tag: ALLOWED_TAGS.includes(prod.tag) ? prod.tag : '',
+    c: prod.c || '#151515',
+    a: prod.a || '#d4a23a',
+    img: Array.isArray(prod.img) ? prod.img : [],
+    photo: prod.photo || ''
+  }, null);
 }
 
 export async function removeProductDoc(productId, name = '') {
@@ -1267,6 +1537,10 @@ export async function restockProduct(productId, addQty, name = '') {
 
 export async function saveStoreConfig(cfg) {
   await initFirebase();
+  const instaRaw = clampStr(cfg.instagramUrl ?? DEFAULT_CONFIG.instagramUrl, 240);
+  if (instaRaw && !/^https:\/\//.test(instaRaw)) {
+    throw new Error('Instagram URL must start with https://');
+  }
   const payload = {
     lowStockThreshold: Math.max(1, Math.min(100, Math.floor(Number(cfg.lowStockThreshold ?? 10)))),
     seeded: Boolean(cfg.seeded),
@@ -1275,11 +1549,26 @@ export async function saveStoreConfig(cfg) {
     freeShippingMin: Math.max(0, Math.min(10000, Number(cfg.freeShippingMin ?? 999))),
     shippingFee: Math.max(0, Math.min(1000, Number(cfg.shippingFee ?? 79))),
     codFee: Math.max(0, Math.min(500, Number(cfg.codFee ?? 49))),
+    announcementEnabled: Boolean(cfg.announcementEnabled),
+    announcementText: clampStr(cfg.announcementText || '', 160),
+    storeOpen: cfg.storeOpen !== false && cfg.storeOpen !== 'false',
+    closedMessage: clampStr(cfg.closedMessage || DEFAULT_CONFIG.closedMessage, 200),
+    globalMaxPerOrder: Math.max(0, Math.min(50, Math.floor(Number(cfg.globalMaxPerOrder ?? 0)))),
+    homepageBestsellerLimit: Math.max(4, Math.min(24, Math.floor(Number(cfg.homepageBestsellerLimit ?? 8)))),
+    promoLeftTitle: clampStr(cfg.promoLeftTitle || '', 80),
+    promoLeftSub: clampStr(cfg.promoLeftSub || '', 140),
+    promoRightTitle: clampStr(cfg.promoRightTitle || '', 80),
+    promoRightSub: clampStr(cfg.promoRightSub || '', 140),
+    showInstagramBanner: cfg.showInstagramBanner !== false && cfg.showInstagramBanner !== 'false',
+    instagramUrl: instaRaw,
+    supportEmail: clampStr(cfg.supportEmail || '', 160),
+    supportPhone: clampStr(cfg.supportPhone || '', 20),
+    returnsPolicy: clampStr(cfg.returnsPolicy || '', 200),
     updatedAt: serverTimestamp()
   };
   try {
     await setDoc(doc(dbInstance, 'config', 'store'), payload);
-    await logAudit('Config updated', `Coupon ${payload.couponCode} ${payload.couponPercent}%`);
+    await logAudit('Config updated', `Coupon ${payload.couponCode} ${payload.couponPercent}% · Store ${payload.storeOpen ? 'Open' : 'Paused'}`);
     return payload;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'config/store');
@@ -1339,6 +1628,11 @@ export function compressImageFile(file, maxWidth = 640, maxBytes = 165000) {
 window.VOM_FB = {
   BOOTSTRAP_ADMIN_EMAIL,
   DEFAULT_CONFIG,
+  ALLOWED_TAGS,
+  ALL_SIZE_OPTIONS,
+  DEFAULT_SIZES,
+  getEffectivePrice,
+  getEffectiveMaxQty,
   initFirebase,
   getFirebaseConfig,
   getCurrentUser,
@@ -1385,8 +1679,13 @@ window.VOM_FB = {
   deleteMessageDoc,
   seedInitialCatalog,
   saveCategoryDoc,
+  renameCategoryDoc,
+  reorderCategories,
   deleteCategoryDoc,
   saveProductDoc,
+  quickUpdateProduct,
+  bulkUpdateProducts,
+  duplicateProductDoc,
   removeProductDoc,
   restockProduct,
   saveStoreConfig,
